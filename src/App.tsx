@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ScreenId, TransitionType } from './types';
 import { LandingScreen } from './components/LandingScreen';
@@ -6,35 +6,230 @@ import { SettingsScreen } from './components/SettingsScreen';
 import { LoadingScreen } from './components/LoadingScreen';
 import { LabsScreen } from './components/LabsScreen';
 import { MonacoIDE } from './components/MonacoIDE';
+import { NotebookScreen } from './components/NotebookScreen';
+import { PrivacyPolicyScreen } from './components/PrivacyPolicyScreen';
+import { TermsOfServiceScreen } from './components/TermsOfServiceScreen';
+import { HubScreen } from './components/HubScreen';
+import { FilesScreen } from './components/FilesScreen';
+import { TemplatesScreen } from './components/TemplatesScreen';
+import { DataProfilerScreen } from './components/DataProfilerScreen';
+import { PresentationScreen } from './components/PresentationScreen';
+import { SnapshotHistoryScreen } from './components/SnapshotHistoryScreen';
+import { PipHubScreen } from './components/PipHubScreen';
+import { swManager } from './lib/swManager';
+import { UpdateNotificationToast } from './components/UpdateNotificationToast';
+import { StorageConsentBanner } from './components/StorageConsentBanner';
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<ScreenId>('landing');
-  const [transition, setTransition] = useState<TransitionType>('push');
+  const [hasStorageConsent, setHasStorageConsent] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && localStorage.getItem('nbonline_storage_consent') === 'agreed';
+    } catch {
+      return false;
+    }
+  });
 
-  const handleNavigate = (screen: ScreenId, transType: TransitionType = 'push') => {
-    setTransition(transType);
-    setCurrentScreen(screen);
+  const handleAgreeStorage = useCallback(() => {
+    try {
+      localStorage.setItem('nbonline_storage_consent', 'agreed');
+    } catch (e) {
+      console.error("Storage consent write error:", e);
+    }
+    setHasStorageConsent(true);
+  }, []);
+
+  // Convert URL pathname to ScreenId
+  const getScreenFromPath = (path: string): ScreenId => {
+    const cleanPath = path.toLowerCase().replace(/\/$/, '');
+    if (cleanPath === '/notebook' || cleanPath === '/notebook.html') return 'notebook';
+    if (cleanPath === '/files' || cleanPath === '/files.html') return 'files';
+    if (cleanPath === '/templates' || cleanPath === '/templates.html') return 'templates';
+    if (cleanPath === '/profiler' || cleanPath === '/profiler.html' || cleanPath === '/data') return 'profiler';
+    if (cleanPath === '/presentation' || cleanPath === '/presentation.html' || cleanPath === '/slides') return 'presentation';
+    if (cleanPath === '/history' || cleanPath === '/history.html' || cleanPath === '/snapshots') return 'history';
+    if (cleanPath === '/pip' || cleanPath === '/pip.html' || cleanPath === '/packages') return 'pip';
+    if (cleanPath === '/privacy-policy' || cleanPath === '/privacy-policy.html' || cleanPath === '/privacy') return 'privacy';
+    if (cleanPath === '/termsofservice' || cleanPath === '/termsofservice.html' || cleanPath === '/terms' || cleanPath === '/terms-of-service') return 'terms';
+    if (cleanPath === '/hub' || cleanPath === '/index-1.html' || cleanPath === '/versions') return 'hub';
+    if (cleanPath === '/editor' || cleanPath === '/ide' || cleanPath === '/workspace') return 'ide';
+    if (cleanPath === '/loading') return 'loading';
+    if (cleanPath === '/settings') return 'settings';
+    if (cleanPath === '/labs') return 'labs';
+    if (cleanPath === '/home' || cleanPath === '' || cleanPath === '/' || cleanPath === '/index.html') return 'landing';
+    return 'landing';
   };
 
+  const getPathFromScreen = (screen: ScreenId, params?: Record<string, string>): string => {
+    let base = '/home';
+    switch (screen) {
+      case 'landing':
+        base = '/home';
+        break;
+      case 'notebook':
+        base = '/notebook';
+        break;
+      case 'files':
+        base = '/files';
+        break;
+      case 'templates':
+        base = '/templates';
+        break;
+      case 'profiler':
+        base = '/profiler';
+        break;
+      case 'presentation':
+        base = '/presentation';
+        break;
+      case 'history':
+        base = '/history';
+        break;
+      case 'pip':
+        base = '/pip';
+        break;
+      case 'privacy':
+        base = '/privacy-policy';
+        break;
+      case 'terms':
+        base = '/termsofservice';
+        break;
+      case 'hub':
+        base = '/hub';
+        break;
+      case 'ide':
+        base = '/editor';
+        break;
+      case 'loading':
+        base = '/loading';
+        break;
+      case 'settings':
+        base = '/settings';
+        break;
+      case 'labs':
+        base = '/labs';
+        break;
+      default:
+        base = '/home';
+        break;
+    }
+
+    if (params && Object.keys(params).length > 0) {
+      const search = new URLSearchParams(params).toString();
+      return `${base}?${search}`;
+    }
+    return base;
+  };
+
+  const [currentScreen, setCurrentScreen] = useState<ScreenId>(() => {
+    if (typeof window !== 'undefined') {
+      const initialScreen = getScreenFromPath(window.location.pathname);
+      return initialScreen;
+    }
+    return 'landing';
+  });
+
+  const [screenParams, setScreenParams] = useState<Record<string, string>>(() => {
+    if (typeof window !== 'undefined') {
+      const paramsObj: Record<string, string> = {};
+      new URLSearchParams(window.location.search).forEach((v, k) => {
+        paramsObj[k] = v;
+      });
+      return paramsObj;
+    }
+    return {};
+  });
+
+  const [transition, setTransition] = useState<TransitionType>('morph');
+  const [showUpdateToast, setShowUpdateToast] = useState(false);
+  const [applyUpdateAction, setApplyUpdateAction] = useState<(() => void) | null>(null);
+  const [offlineStatus, setOfflineStatus] = useState<'online' | 'offline' | null>(null);
+
+  // Initialize Service Worker with Auto-Update & Online Status
+  useEffect(() => {
+    swManager.init({
+      onUpdateAvailable: (applyReload) => {
+        setApplyUpdateAction(() => applyReload);
+        setShowUpdateToast(true);
+      },
+      onOnlineStatusChange: (isOnline) => {
+        setOfflineStatus(isOnline ? 'online' : 'offline');
+        // Auto-dismiss status toast after 4.5s
+        setTimeout(() => setOfflineStatus(null), 4500);
+      },
+    });
+  }, []);
+
+  // Handle URL redirect and sync on initial mount
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const currentPath = window.location.pathname;
+      const targetScreen = getScreenFromPath(currentPath);
+      setCurrentScreen(targetScreen);
+
+      const paramsObj: Record<string, string> = {};
+      new URLSearchParams(window.location.search).forEach((v, k) => {
+        paramsObj[k] = v;
+      });
+      setScreenParams(paramsObj);
+
+      if (currentPath === '/' || currentPath === '' || currentPath === '/index.html') {
+        window.history.replaceState({ screen: 'landing' }, '', '/home');
+      }
+
+      const handlePopState = () => {
+        const screen = getScreenFromPath(window.location.pathname);
+        const popParams: Record<string, string> = {};
+        new URLSearchParams(window.location.search).forEach((v, k) => {
+          popParams[k] = v;
+        });
+        setScreenParams(popParams);
+        setTransition('push_back');
+        setCurrentScreen(screen);
+      };
+
+      window.addEventListener('popstate', handlePopState);
+      return () => window.removeEventListener('popstate', handlePopState);
+    }
+  }, []);
+
+  const handleNavigate = useCallback(
+    (screen: ScreenId, transType: TransitionType = 'morph', params?: Record<string, string>) => {
+      setTransition(transType);
+      setCurrentScreen(screen);
+      setScreenParams(params || {});
+      const newPath = getPathFromScreen(screen, params);
+      if (typeof window !== 'undefined' && window.location.pathname + window.location.search !== newPath) {
+        window.history.pushState({ screen, params }, '', newPath);
+      }
+    },
+    []
+  );
+
+  // Sleek morph variants
   const getVariants = () => {
     switch (transition) {
-      case 'push':
+      case 'morph':
         return {
-          initial: { x: '100%', opacity: 1 },
-          animate: { x: '0%', opacity: 1 },
-          exit: { x: '-30%', opacity: 0.8 },
-        };
-      case 'push_back':
-        return {
-          initial: { x: '-100%', opacity: 1 },
-          animate: { x: '0%', opacity: 1 },
-          exit: { x: '30%', opacity: 0.8 },
+          initial: { opacity: 0, scale: 0.97, filter: 'blur(4px)' },
+          animate: { opacity: 1, scale: 1, filter: 'blur(0px)' },
+          exit: { opacity: 0, scale: 1.02, filter: 'blur(4px)' },
         };
       case 'slide_up':
         return {
-          initial: { y: '100%', opacity: 1 },
-          animate: { y: '0%', opacity: 1 },
-          exit: { y: '-100%', opacity: 0.8 },
+          initial: { opacity: 0, y: 30, scale: 0.98 },
+          animate: { opacity: 1, y: 0, scale: 1 },
+          exit: { opacity: 0, y: -20, scale: 0.99 },
+        };
+      case 'push':
+        return {
+          initial: { opacity: 0, x: 40 },
+          animate: { opacity: 1, x: 0 },
+          exit: { opacity: 0, x: -30 },
+        };
+      case 'push_back':
+        return {
+          initial: { opacity: 0, x: -40 },
+          animate: { opacity: 1, x: 0 },
+          exit: { opacity: 0, x: 30 },
         };
       default:
         return {
@@ -48,23 +243,53 @@ export default function App() {
   const variants = getVariants();
 
   return (
-    <div className="relative w-full h-screen overflow-x-hidden bg-[#0b1326]">
+    <div className="relative w-full min-h-screen overflow-x-hidden bg-[#070d19] selection:bg-[#3b82f6]/30 selection:text-white">
       <AnimatePresence mode="wait">
         <motion.div
           key={currentScreen}
           initial={variants.initial}
           animate={variants.animate}
           exit={variants.exit}
-          transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
-          className="w-full min-h-screen"
+          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          className="w-full min-h-screen flex flex-col"
         >
           {currentScreen === 'landing' && <LandingScreen onNavigate={handleNavigate} />}
-          {currentScreen === 'settings' && <SettingsScreen onNavigate={handleNavigate} />}
-          {currentScreen === 'loading' && <LoadingScreen onNavigate={handleNavigate} />}
+          {currentScreen === 'notebook' && <NotebookScreen onNavigate={handleNavigate} initialParams={screenParams} />}
+          {currentScreen === 'files' && <FilesScreen onNavigate={handleNavigate} initialParams={screenParams} />}
+          {currentScreen === 'templates' && <TemplatesScreen onNavigate={handleNavigate} initialParams={screenParams} />}
+          {currentScreen === 'profiler' && <DataProfilerScreen onNavigate={handleNavigate} initialParams={screenParams} />}
+          {currentScreen === 'presentation' && <PresentationScreen onNavigate={handleNavigate} initialParams={screenParams} />}
+          {currentScreen === 'history' && <SnapshotHistoryScreen onNavigate={handleNavigate} initialParams={screenParams} />}
+          {currentScreen === 'pip' && <PipHubScreen onNavigate={handleNavigate} initialParams={screenParams} />}
+          {currentScreen === 'privacy' && <PrivacyPolicyScreen onNavigate={handleNavigate} />}
+          {currentScreen === 'terms' && <TermsOfServiceScreen onNavigate={handleNavigate} />}
+          {currentScreen === 'hub' && <HubScreen onNavigate={handleNavigate} />}
+          {currentScreen === 'settings' && <SettingsScreen onNavigate={handleNavigate} initialParams={screenParams} />}
+          {currentScreen === 'loading' && <LoadingScreen onNavigate={handleNavigate} initialParams={screenParams} />}
           {currentScreen === 'labs' && <LabsScreen onNavigate={handleNavigate} />}
-          {currentScreen === 'ide' && <MonacoIDE onNavigate={handleNavigate} />}
+          {currentScreen === 'ide' && <MonacoIDE onNavigate={handleNavigate} initialParams={screenParams} />}
         </motion.div>
       </AnimatePresence>
+
+      {/* Progressive Web App Auto-Update & Connectivity Toast */}
+      <UpdateNotificationToast
+        showUpdate={showUpdateToast}
+        onApplyUpdate={() => {
+          if (applyUpdateAction) {
+            applyUpdateAction();
+          } else {
+            swManager.applyUpdate();
+          }
+        }}
+        onDismissUpdate={() => setShowUpdateToast(false)}
+        offlineStatus={offlineStatus}
+        onDismissOfflineAlert={() => setOfflineStatus(null)}
+      />
+
+      {/* Storage and Warranty Consent Banner Overlay */}
+      {!hasStorageConsent && (
+        <StorageConsentBanner onAgree={handleAgreeStorage} />
+      )}
     </div>
   );
 }

@@ -1,40 +1,166 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect, useRef } from 'react';
 import Editor, { OnMount } from '@monaco-editor/react';
-import { FileItem, NavigationProps, TerminalMessage, SupportedLanguage } from '../types';
-import { INITIAL_FILES } from '../lib/defaultFiles';
-import { runPythonCode, loadPyodideEngine, subscribePyodideStatus, PyodideStatus } from '../lib/pyodideRunner';
+import JSZip from 'jszip';
+import {
+  FileItem,
+  FolderItem,
+  NavigationProps,
+  TerminalMessage,
+  SupportedLanguage,
+  IDESettings,
+  CommandPaletteAction,
+  PlotData,
+  GuiWindow,
+  ExtensionItem,
+  ChallengeProblem,
+  InfoModalType,
+} from '../types';
+import {
+  initIndexedDBWorkspace,
+  dbSaveFile,
+  dbDeleteFile,
+  dbSaveFolder,
+  dbDeleteFolder,
+  dbLoadSettings,
+  dbSaveSettings,
+  dbSaveTerminalCommand,
+  dbSaveLastOpenedFile,
+  dbGetLastOpenedFile,
+} from '../lib/db';
+import { runPythonCode, subscribePyodideStatus, PyodideStatus } from '../lib/pyodideRunner';
 import { runJavaScriptCode } from '../lib/jsRunner';
+import { executeSqlQuery } from '../lib/sqlRunner';
+import { defineCustomMonacoThemes } from '../lib/editorThemes';
+import { processShellCommand } from '../lib/terminalShell';
+import { playKeyClick } from '../lib/soundSynthesizer';
+import { loadExtensions, saveExtensions } from '../lib/extensionsStore';
+import { NBLogo } from './NBLogo';
 
-export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId }) => {
-  // File System State
-  const [files, setFiles] = useState<FileItem[]>(() => {
-    const saved = localStorage.getItem('nbonline_files');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        return INITIAL_FILES;
-      }
-    }
-    return INITIAL_FILES;
+import {
+  Terminal,
+  Search,
+  Hourglass,
+  Play,
+  Home,
+  Folder,
+  GitCommit,
+  Blocks,
+  Database,
+  Gamepad2,
+  FileEdit,
+  BookOpen,
+  Scale,
+  Settings,
+  X,
+  Copy,
+  Pin,
+  Ban,
+  ChevronUp,
+  ChevronDown,
+  CornerDownRight,
+  Keyboard,
+  Sparkles,
+  Check,
+  Globe,
+  FileText,
+  CheckSquare,
+  Activity,
+  Binary,
+  Palette,
+  Wand2,
+  HardDrive,
+} from 'lucide-react';
+import { FileTypeIcon } from '../lib/icons';
+import { CommandPalette } from './CommandPalette';
+import { DocsModal } from './DocsModal';
+import { PlotModal } from './PlotModal';
+import { GuiWindowModal } from './GuiWindowModal';
+import { LegalModal } from './LegalModal';
+import { DiffViewerModal } from './DiffViewerModal';
+import { FileExplorer } from './FileExplorer';
+import { MarkdownRenderer } from './MarkdownRenderer';
+import { SearchPanel } from './SearchPanel';
+import { GitPanel } from './GitPanel';
+import { ExtensionsPanel } from './ExtensionsPanel';
+import { SettingsPanel } from './SettingsPanel';
+import { SqlStudioPanel } from './SqlStudioPanel';
+import { ChallengePanel } from './ChallengePanel';
+import { ScratchpadPanel } from './ScratchpadPanel';
+import { TodoTreeModal } from './TodoTreeModal';
+import { RegexTesterModal } from './RegexTesterModal';
+import { JsonConverterModal } from './JsonConverterModal';
+import { ColorPaletteModal } from './ColorPaletteModal';
+import {
+  formatCodeWithExtensions,
+  extractTodoItems,
+  calculateCodeMetrics,
+  generatePythonDocstring,
+  isExtensionActive,
+} from '../lib/extensionFeatures';
+
+export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId, initialParams }) => {
+  // File & Folder Workspace State
+  const [files, setFiles] = useState<FileItem[]>([]);
+  const [folders, setFolders] = useState<FolderItem[]>([]);
+  const [activeTabId, setActiveTabId] = useState<string>(activeFileId || '');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [sidebarTab, setSidebarTab] = useState<
+    'files' | 'search' | 'git' | 'extensions' | 'sql' | 'challenges' | 'scratchpad' | 'settings'
+  >('files');
+  const [isSettingsExpanded, setIsSettingsExpanded] = useState(false);
+
+  // IDE Settings State
+  const [settings, setSettings] = useState<IDESettings>({
+    theme: 'vs-dark',
+    fontSize: 14,
+    fontFamily: "'JetBrains Mono', 'Fira Code', 'Segoe UI', monospace",
+    tabSize: 4,
+    minimap: true,
+    lineNumbers: 'on',
+    wordWrap: 'on',
+    autoSave: true,
+    formatOnSave: false,
+    autoCopyOutput: true,
+    autoMinimizeTerminal: false,
+    autoMinimizeDelay: 5,
+    vimMode: false,
+    soundEffects: false,
+    soundType: 'cherry-blue',
   });
 
-  const [activeTabId, setActiveTabId] = useState<string>(activeFileId || 'main_py');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [activeBottomTab, setActiveBottomTab] = useState<'terminal' | 'preview' | 'packages'>('terminal');
+  // Extensions & Git state
+  const [extensions, setExtensions] = useState<ExtensionItem[]>(() => loadExtensions());
+  const [currentBranch, setCurrentBranch] = useState('main');
+  const [diffFile, setDiffFile] = useState<FileItem | null>(null);
 
-  // Terminal & Execution State
+  // Modals & Interactive Overlays
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isDocsOpen, setIsDocsOpen] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState<InfoModalType | null>(null);
+  const [activePlot, setActivePlot] = useState<PlotData | null>(null);
+  const [guiWindow, setGuiWindow] = useState<GuiWindow | null>(null);
+
+  // Extension Modals
+  const [isTodoTreeOpen, setIsTodoTreeOpen] = useState(false);
+  const [isRegexTesterOpen, setIsRegexTesterOpen] = useState(false);
+  const [isJsonConverterOpen, setIsJsonConverterOpen] = useState(false);
+  const [isColorPaletteOpen, setIsColorPaletteOpen] = useState(false);
+
+  const [activeBottomTab, setActiveBottomTab] = useState<'terminal' | 'preview' | 'markdown'>('terminal');
+
+  // Terminal & Shell State
   const [terminalLogs, setTerminalLogs] = useState<TerminalMessage[]>([
     {
       id: 'init_1',
       type: 'system',
-      text: '⚡ NBonline v4 Cloud IDE Ready. Pyodide Python 3.11 WebAssembly Engine Standby.',
+      text: '⚡ NBonline Ultimate IDE Engine Initialized. Multi-Language WASM Runtimes Ready.',
       timestamp: new Date().toLocaleTimeString(),
     },
     {
       id: 'init_2',
       type: 'system',
-      text: '💡 Tip: Click "Run Code" or press Ctrl+Enter to execute. Python input() prompts in the Terminal Input Box below!',
+      text: '💡 Features: Tkinter GUI Bridge, SQLite3 SQL Studio, LeetCode Arena, Sound Synthesizer, Git diffs, Extensions & Legal compliance.',
       timestamp: new Date().toLocaleTimeString(),
     },
   ]);
@@ -42,26 +168,94 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId 
   const [isRunning, setIsRunning] = useState(false);
   const [pyodideStatus, setPyodideStatus] = useState<PyodideStatus>('unloaded');
   const [terminalInputText, setTerminalInputText] = useState('');
+  const [commandHistory, setCommandHistory] = useState<string[]>([]);
+  const [historyIndex, setHistoryIndex] = useState(-1);
+  const [isReplMode, setIsReplMode] = useState(false);
+  const [currentDir, setCurrentDir] = useState('/workspace');
+
+  // Terminal Auto-Copy and Auto-Minimize State
+  const [autoMinimizeCountdown, setAutoMinimizeCountdown] = useState<number | null>(null);
+  const [isTerminalMinimized, setIsTerminalMinimized] = useState<boolean>(false);
+  const [isTerminalPinned, setIsTerminalPinned] = useState<boolean>(true);
+  const [renderMarkdownInTerminal] = useState<boolean>(true);
+  const [copiedToast, setCopiedToast] = useState<boolean>(false);
+
   const [pendingInputRequest, setPendingInputRequest] = useState<{
     promptText: string;
     resolve: (val: string) => void;
   } | null>(null);
 
-  // Editor Settings State
-  const [editorTheme, setEditorTheme] = useState<'vs-dark' | 'light'>('vs-dark');
-  const [fontSize, setFontSize] = useState(14);
-  const [wordWrap, setWordWrap] = useState<'on' | 'off'>('on');
-  const [newFileName, setNewFileName] = useState('');
-  const [isAddingFile, setIsAddingFile] = useState(false);
+  // Editor cursor position
+  const [cursorPos, setCursorPos] = useState({ line: 1, col: 1, chars: 0 });
 
-  const activeFile = files.find((f) => f.id === activeTabId) || files[0];
+  const activeFile = files.find((f) => f.id === activeTabId) || files[0] || {
+    id: 'temp',
+    name: 'main.py',
+    language: 'python',
+    content: '# Initializing...',
+  };
+
+  // Real-time Extension Calculations
+  const allTodos = React.useMemo(() => {
+    return isExtensionActive(extensions, 'ext_todo_highlight') ? extractTodoItems(files) : [];
+  }, [files, extensions]);
+
+  const codeMetrics = React.useMemo(() => {
+    return isExtensionActive(extensions, 'ext_code_metrics')
+      ? calculateCodeMetrics(activeFile.content, activeFile.language)
+      : null;
+  }, [activeFile.content, activeFile.language, extensions]);
+
+  const editorRef = useRef<any>(null);
   const terminalEndRef = useRef<HTMLDivElement>(null);
   const terminalInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync state to local storage
+  // Load IndexedDB Workspace and Settings
   useEffect(() => {
-    localStorage.setItem('nbonline_files', JSON.stringify(files));
-  }, [files]);
+    async function loadWorkspace() {
+      const { files: loadedFiles, folders: loadedFolders } = await initIndexedDBWorkspace();
+      setFiles(loadedFiles);
+      setFolders(loadedFolders);
+
+      const lastOpened = await dbGetLastOpenedFile();
+      const targetId = initialParams?.file || lastOpened;
+
+      if (targetId && (loadedFiles.some((f) => f.id === targetId) || targetId.startsWith('nb_'))) {
+        setActiveTabId(targetId);
+        dbSaveLastOpenedFile(targetId);
+      } else if (loadedFiles.length > 0) {
+        setActiveTabId((prev) => prev || loadedFiles[0].id);
+        dbSaveLastOpenedFile(loadedFiles[0].id);
+      }
+
+      const savedSettings = await dbLoadSettings();
+      setSettings((prev) => ({ ...prev, ...savedSettings }));
+    }
+    loadWorkspace();
+  }, [initialParams]);
+
+  useEffect(() => {
+    if (initialParams?.file) {
+      setActiveTabId(initialParams.file);
+      dbSaveLastOpenedFile(initialParams.file);
+    }
+  }, [initialParams]);
+
+  useEffect(() => {
+    if (activeTabId) {
+      dbSaveLastOpenedFile(activeTabId);
+    }
+  }, [activeTabId]);
+
+  useEffect(() => {
+    const handleUnload = () => {
+      if (activeTabId) {
+        dbSaveLastOpenedFile(activeTabId);
+      }
+    };
+    window.addEventListener('beforeunload', handleUnload);
+    return () => window.removeEventListener('beforeunload', handleUnload);
+  }, [activeTabId]);
 
   // Subscribe to Pyodide status
   useEffect(() => {
@@ -73,20 +267,55 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId 
 
   // Auto-scroll terminal
   useEffect(() => {
-    terminalEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [terminalLogs, pendingInputRequest]);
+    if (!isTerminalMinimized) {
+      terminalEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [terminalLogs, pendingInputRequest, isTerminalMinimized]);
 
-  // Focus terminal input when input is requested
+  // Focus terminal when input requested
   useEffect(() => {
     if (pendingInputRequest) {
+      setIsTerminalMinimized(false);
+      setAutoMinimizeCountdown(null);
       setActiveBottomTab('terminal');
-      setTimeout(() => {
-        terminalInputRef.current?.focus();
-      }, 100);
+      setTimeout(() => terminalInputRef.current?.focus(), 80);
     }
   }, [pendingInputRequest]);
 
-  // Append message to terminal logs
+  // Terminal Auto-Minimize timer countdown
+  useEffect(() => {
+    if (autoMinimizeCountdown === null) return;
+    if (autoMinimizeCountdown <= 0) {
+      setIsTerminalMinimized(true);
+      setAutoMinimizeCountdown(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setAutoMinimizeCountdown((prev) => (prev !== null ? prev - 1 : null));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [autoMinimizeCountdown]);
+
+  // Keyboard shortcut listener (Ctrl+P, Cmd+P, F5)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        setIsCommandPaletteOpen((prev) => !prev);
+      }
+      if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key === 'Enter')) {
+        e.preventDefault();
+        handleRunCode();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === '`') {
+        e.preventDefault();
+        setIsTerminalMinimized((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeFile, files]);
+
   const appendLog = (type: TerminalMessage['type'], text: string) => {
     setTerminalLogs((prev) => [
       ...prev,
@@ -99,437 +328,1204 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId 
     ]);
   };
 
-  // Handle active file code edit
-  const handleCodeChange = (value: string | undefined) => {
-    if (value === undefined) return;
-    setFiles((prev) =>
-      prev.map((f) => (f.id === activeFile.id ? { ...f, content: value } : f))
+  const looksLikeMarkdown = (text: string): boolean => {
+    if (!text) return false;
+    return (
+      text.includes('# ') ||
+      text.includes('## ') ||
+      text.includes('```') ||
+      text.includes('**') ||
+      text.includes('|---') ||
+      (text.startsWith('#') && text.length > 2)
     );
   };
 
-  // Create new file
-  const handleCreateFile = () => {
-    if (!newFileName.trim()) return;
-    let ext = newFileName.split('.').pop()?.toLowerCase() || '';
-    let lang: SupportedLanguage = 'python';
-    if (ext === 'js') lang = 'javascript';
-    else if (ext === 'ts') lang = 'typescript';
-    else if (ext === 'html') lang = 'html';
-    else if (ext === 'css') lang = 'css';
-    else if (ext === 'json') lang = 'json';
-    else if (ext === 'md') lang = 'markdown';
-    else if (ext === 'sql') lang = 'sql';
-    else if (ext === 'cpp' || ext === 'c') lang = 'cpp';
+  const handleFinishExecution = () => {
+    if (settings.autoCopyOutput ?? true) {
+      const outputText = terminalLogs
+        .filter(
+          (l) =>
+            l.type === 'stdout' ||
+            l.type === 'stderr' ||
+            l.type === 'success' ||
+            l.type === 'cmd' ||
+            l.type === 'markdown'
+        )
+        .map((l) => l.text)
+        .join('\n');
+      if (outputText.trim()) {
+        navigator.clipboard
+          .writeText(outputText)
+          .then(() => {
+            setCopiedToast(true);
+            setTimeout(() => setCopiedToast(false), 3000);
+          })
+          .catch(() => {});
+      }
+    }
 
-    const newFileItem: FileItem = {
+    if ((settings.autoMinimizeTerminal ?? false) && !isTerminalPinned) {
+      const delay = settings.autoMinimizeDelay ?? 5;
+      setAutoMinimizeCountdown(delay);
+    }
+  };
+
+  const handleCopyTerminalOutput = () => {
+    const text = terminalLogs.map((l) => l.text).join('\n');
+    navigator.clipboard.writeText(text).then(() => {
+      setCopiedToast(true);
+      setTimeout(() => setCopiedToast(false), 2500);
+    });
+  };
+
+  const handleCodeChange = (value: string | undefined) => {
+    if (value === undefined) return;
+    if (settings.soundEffects) {
+      playKeyClick(settings.soundType || 'cherry-blue');
+    }
+
+    const updated = files.map((f) =>
+      f.id === activeFile.id ? { ...f, content: value, isModified: true } : f
+    );
+    setFiles(updated);
+
+    if (settings.autoSave) {
+      const fileToSave = updated.find((f) => f.id === activeFile.id);
+      if (fileToSave) {
+        dbSaveFile(fileToSave);
+      }
+    }
+  };
+
+  const handleCreateFile = async (name: string, folderId?: string, language?: SupportedLanguage) => {
+    const trimmedName = name.trim();
+    if (!trimmedName) return;
+
+    let lang = language;
+    if (!lang) {
+      const ext = trimmedName.split('.').pop()?.toLowerCase() || '';
+      if (ext === 'js') lang = 'javascript';
+      else if (ext === 'ts') lang = 'typescript';
+      else if (ext === 'html') lang = 'html';
+      else if (ext === 'css') lang = 'css';
+      else if (ext === 'json') lang = 'json';
+      else if (ext === 'md') lang = 'markdown';
+      else if (ext === 'sql') lang = 'sql';
+      else if (ext === 'cpp' || ext === 'c') lang = 'cpp';
+      else if (ext === 'rs') lang = 'rust';
+      else lang = 'python';
+    }
+
+    const newFile: FileItem = {
       id: 'file_' + Date.now(),
-      name: newFileName.trim(),
+      name: trimmedName,
+      folderId,
       language: lang,
-      content: `# ${newFileName}\n# Created in NBonline IDE\n\n`,
+      content: lang === 'python' ? '# Python script\n' : '',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
     };
 
-    setFiles((prev) => [...prev, newFileItem]);
-    setActiveTabId(newFileItem.id);
-    setNewFileName('');
-    setIsAddingFile(false);
-    appendLog('system', `Created file: ${newFileItem.name}`);
+    const updated = [...files, newFile];
+    setFiles(updated);
+    setActiveTabId(newFile.id);
+    await dbSaveFile(newFile);
+    appendLog('success', `Created file "${newFile.name}".`);
   };
 
-  // Delete file
-  const handleDeleteFile = (id: string, name: string) => {
-    if (files.length <= 1) {
-      alert('Cannot delete the last remaining file.');
+  const handleCreateFolder = async (name: string, parentId?: string) => {
+    const trimmedName = name.trim();
+    if (!trimmedName) return;
+
+    const newFolder: FolderItem = {
+      id: 'folder_' + Date.now(),
+      name: trimmedName,
+      parentId,
+      createdAt: Date.now(),
+    };
+
+    const updated = [...folders, newFolder];
+    setFolders(updated);
+    await dbSaveFolder(newFolder);
+    appendLog('success', `Created folder "${newFolder.name}".`);
+  };
+
+  const handleRenameFile = async (id: string, newName: string) => {
+    const updated = files.map((f) => (f.id === id ? { ...f, name: newName, updatedAt: Date.now() } : f));
+    setFiles(updated);
+    const target = updated.find((f) => f.id === id);
+    if (target) await dbSaveFile(target);
+  };
+
+  const handleRenameFolder = async (id: string, newName: string) => {
+    const updated = folders.map((f) => (f.id === id ? { ...f, name: newName } : f));
+    setFolders(updated);
+    const target = updated.find((f) => f.id === id);
+    if (target) await dbSaveFolder(target);
+  };
+
+  const handleDeleteFile = async (id: string) => {
+    const target = files.find((f) => f.id === id);
+    const updated = files.filter((f) => f.id !== id);
+    setFiles(updated);
+    if (activeTabId === id && updated.length > 0) {
+      setActiveTabId(updated[0].id);
+    }
+    await dbDeleteFile(id);
+    if (target) appendLog('system', `Deleted file "${target.name}".`);
+  };
+
+  const handleDeleteFolder = async (id: string) => {
+    const target = folders.find((f) => f.id === id);
+    const updatedFolders = folders.filter((f) => f.id !== id);
+    const updatedFiles = files.filter((f) => f.folderId !== id);
+    setFolders(updatedFolders);
+    setFiles(updatedFiles);
+    await dbDeleteFolder(id);
+    if (target) appendLog('system', `Deleted folder "${target.name}".`);
+  };
+
+  const handleDuplicateFile = async (id: string) => {
+    const source = files.find((f) => f.id === id);
+    if (!source) return;
+    const parts = source.name.split('.');
+    const ext = parts.length > 1 ? `.${parts.pop()}` : '';
+    const newName = `${parts.join('.')}_copy${ext}`;
+
+    const newFile: FileItem = {
+      id: 'file_' + Date.now(),
+      name: newName,
+      folderId: source.folderId,
+      language: source.language,
+      content: source.content,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+
+    const updated = [...files, newFile];
+    setFiles(updated);
+    setActiveTabId(newFile.id);
+    await dbSaveFile(newFile);
+  };
+
+  const handleUploadFiles = async (uploaded: { name: string; content: string }[]) => {
+    const newFiles: FileItem[] = uploaded.map((item) => {
+      const ext = item.name.split('.').pop()?.toLowerCase() || '';
+      let lang: SupportedLanguage = 'python';
+      if (ext === 'js') lang = 'javascript';
+      else if (ext === 'ts') lang = 'typescript';
+      else if (ext === 'html') lang = 'html';
+      else if (ext === 'css') lang = 'css';
+      else if (ext === 'json') lang = 'json';
+      else if (ext === 'md') lang = 'markdown';
+      else if (ext === 'sql') lang = 'sql';
+      else if (ext === 'cpp' || ext === 'c') lang = 'cpp';
+      else if (ext === 'rs') lang = 'rust';
+
+      return {
+        id: 'file_' + Math.random().toString(36).substring(2, 9),
+        name: item.name,
+        language: lang,
+        content: item.content,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+    });
+
+    setFiles((prev) => [...prev, ...newFiles]);
+    if (newFiles.length > 0) setActiveTabId(newFiles[0].id);
+    for (const f of newFiles) {
+      await dbSaveFile(f);
+    }
+    appendLog('success', `Uploaded ${newFiles.length} file(s) into workspace.`);
+  };
+
+  const handleExportWorkspaceZip = async () => {
+    const zip = new JSZip();
+    files.forEach((f) => {
+      zip.file(f.name, f.content);
+    });
+
+    const content = await zip.generateAsync({ type: 'blob' });
+    const url = URL.createObjectURL(content);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `nbonline_workspace_${Date.now()}.zip`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    appendLog('success', 'Workspace exported as .ZIP archive.');
+  };
+
+  const handleUpdateSettings = (newSettings: Partial<IDESettings>) => {
+    setSettings((prev) => {
+      const merged = { ...prev, ...newSettings };
+      dbSaveSettings(merged);
+      return merged;
+    });
+  };
+
+  const handleToggleExtension = (extId: string) => {
+    const updated = extensions.map((e) => (e.id === extId ? { ...e, isEnabled: !e.isEnabled } : e));
+    setExtensions(updated);
+    saveExtensions(updated);
+  };
+
+  const handleInstallExtension = (extId: string) => {
+    const updated = extensions.map((e) =>
+      e.id === extId ? { ...e, isInstalled: true, isEnabled: true } : e
+    );
+    setExtensions(updated);
+    saveExtensions(updated);
+    appendLog('success', 'Extension installed successfully.');
+  };
+
+  // Extension action executor
+  const handleFormatDocument = () => {
+    const res = formatCodeWithExtensions(activeFile.content, activeFile.language, extensions, settings.tabSize);
+    if (res.changed) {
+      handleCodeChange(res.formatted);
+      appendLog('success', `✨ Formatted "${activeFile.name}" with ${res.formatterName}.`);
+    } else {
+      appendLog('system', `Document "${activeFile.name}" is already formatted (${res.formatterName}).`);
+    }
+  };
+
+  const handleGenerateDocstring = () => {
+    if (activeFile.language !== 'python') {
+      appendLog('error', 'Python Docstring Generator requires a Python (.py) file.');
       return;
     }
-    if (confirm(`Are you sure you want to delete ${name}?`)) {
-      const updated = files.filter((f) => f.id !== id);
-      setFiles(updated);
-      if (activeTabId === id) {
-        setActiveTabId(updated[0].id);
-      }
-      appendLog('system', `Deleted file: ${name}`);
+    const lines = activeFile.content.split('\n');
+    const currentLineIndex = Math.max(0, cursorPos.line - 1);
+    const targetLine = lines[currentLineIndex] || lines.find((l) => l.trim().startsWith('def ')) || 'def example():';
+    const docstring = generatePythonDocstring(targetLine);
+    handleInsertSnippet('\n' + docstring + '\n');
+    appendLog('success', 'Generated Python PEP 257 docstring.');
+  };
+
+  const handleSelectTodo = (fileId: string, line: number) => {
+    setActiveTabId(fileId);
+    if (editorRef.current) {
+      editorRef.current.revealLineInCenter(line);
+      editorRef.current.setPosition({ lineNumber: line, column: 1 });
+      editorRef.current.focus();
     }
   };
 
-  // Execute Code Logic
+  const handleLaunchExtensionAction = (extId: string) => {
+    switch (extId) {
+      case 'ext_python_black':
+      case 'ext_prettier':
+        handleFormatDocument();
+        break;
+      case 'ext_todo_highlight':
+        setIsTodoTreeOpen(true);
+        break;
+      case 'ext_regex_tester':
+        setIsRegexTesterOpen(true);
+        break;
+      case 'ext_json_converter':
+        setIsJsonConverterOpen(true);
+        break;
+      case 'ext_color_preview':
+        setIsColorPaletteOpen(true);
+        break;
+      case 'ext_sql_studio':
+        setIsSidebarOpen(true);
+        setSidebarTab('sql');
+        break;
+      case 'ext_leetcode_runner':
+        setIsSidebarOpen(true);
+        setSidebarTab('challenges');
+        break;
+      case 'ext_gitlens':
+        setIsSidebarOpen(true);
+        setSidebarTab('git');
+        break;
+      case 'ext_markdown_aio':
+        setActiveBottomTab('markdown');
+        setIsTerminalMinimized(false);
+        break;
+      case 'ext_live_server':
+        setActiveBottomTab('preview');
+        setIsTerminalMinimized(false);
+        break;
+      case 'ext_python_docstring':
+        handleGenerateDocstring();
+        break;
+      case 'ext_dracula_theme':
+        handleUpdateSettings({ theme: 'dracula' });
+        appendLog('success', 'Applied Dracula Pro Theme.');
+        break;
+      case 'ext_one_dark_theme':
+        handleUpdateSettings({ theme: 'one-dark' });
+        appendLog('success', 'Applied One Dark Pro Theme.');
+        break;
+      case 'ext_cyberpunk_theme':
+        handleUpdateSettings({ theme: 'cyberpunk' });
+        appendLog('success', 'Applied Cyberpunk 2077 Theme.');
+        break;
+      case 'ext_monokai_theme':
+        handleUpdateSettings({ theme: 'monokai' });
+        appendLog('success', 'Applied Monokai Pro Theme.');
+        break;
+      case 'ext_vim_mode':
+        handleUpdateSettings({ vimMode: !settings.vimMode });
+        appendLog('success', `Vim Mode ${!settings.vimMode ? 'Enabled' : 'Disabled'}.`);
+        break;
+      case 'ext_mechanical_keyboard':
+        handleUpdateSettings({ soundEffects: !settings.soundEffects });
+        playKeyClick(settings.soundType || 'cherry-blue');
+        appendLog('success', `Mechanical Switch Audio ${!settings.soundEffects ? 'Enabled' : 'Disabled'}.`);
+        break;
+      case 'ext_bracket_colorizer':
+        appendLog('success', 'Bracket Pair Colorizer Pro active.');
+        break;
+      default:
+        appendLog('system', `Extension action executed.`);
+    }
+  };
+
+  const handleReplaceInFiles = (updates: { id: string; content: string }[]) => {
+    const updateMap = new Map(updates.map((u) => [u.id, u.content]));
+    const newFiles = files.map((f) => {
+      if (updateMap.has(f.id)) {
+        const updated = { ...f, content: updateMap.get(f.id)!, isModified: true };
+        dbSaveFile(updated);
+        return updated;
+      }
+      return f;
+    });
+    setFiles(newFiles);
+    appendLog('success', `Replaced occurrences across ${updates.length} file(s).`);
+  };
+
+  const handleLoadChallengeToEditor = (challenge: ChallengeProblem) => {
+    const existing = files.find((f) => f.name === `${challenge.id}.py`);
+    if (existing) {
+      setActiveTabId(existing.id);
+    } else {
+      const newFile: FileItem = {
+        id: 'file_' + Date.now(),
+        name: `${challenge.id}.py`,
+        language: 'python',
+        content: `# LeetCode Challenge: ${challenge.title}\n# Difficulty: ${challenge.difficulty}\n\n${challenge.starterCode}`,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+      setFiles((prev) => [...prev, newFile]);
+      setActiveTabId(newFile.id);
+      dbSaveFile(newFile);
+    }
+    appendLog('success', `Loaded problem "${challenge.title}" into editor.`);
+  };
+
+  const handleInsertSnippet = (snippet: string) => {
+    if (editorRef.current) {
+      const editor = editorRef.current;
+      const position = editor.getPosition();
+      editor.executeEdits('insert-snippet', [
+        {
+          range: {
+            startLineNumber: position.lineNumber,
+            startColumn: position.column,
+            endLineNumber: position.lineNumber,
+            endColumn: position.column,
+          },
+          text: snippet,
+          forceMoveMarkers: true,
+        },
+      ]);
+      editor.focus();
+    } else {
+      handleCodeChange(activeFile.content + '\n' + snippet);
+    }
+  };
+
+  // Run Active Code in Editor
   const handleRunCode = async () => {
     if (isRunning) return;
     setIsRunning(true);
+    setIsTerminalMinimized(false);
+    setAutoMinimizeCountdown(null);
     setActiveBottomTab('terminal');
-    appendLog('system', `\n--- Running ${activeFile.name} (${activeFile.language.toUpperCase()}) ---`);
+
+    appendLog('cmd', `▶ Running "${activeFile.name}" [${activeFile.language}]...`);
 
     try {
       if (activeFile.language === 'python') {
-        if (pyodideStatus !== 'ready') {
-          appendLog('system', '⏳ Loading Pyodide WASM Engine (first run may take a few seconds)...');
-          await loadPyodideEngine();
-        }
-
         await runPythonCode({
           code: activeFile.content,
+          fileName: activeFile.name,
+          files: files,
           onStdout: (text) => appendLog('stdout', text),
           onStderr: (text) => appendLog('stderr', text),
-          onRequestInput: (promptText) => {
+          onShowPlot: (plotDataUrl) => {
+            setActivePlot({
+              id: Date.now().toString(),
+              src: plotDataUrl,
+              title: 'Matplotlib Visualization',
+              timestamp: new Date().toLocaleTimeString(),
+            });
+            appendLog('success', `📊 Generated Matplotlib visualization.`);
+          },
+          onGuiUpdate: (win) => {
+            setGuiWindow(win);
+            appendLog('success', `🖼️ Opened Tkinter GUI window "${win.title || 'Tkinter App'}".`);
+          },
+          onRequestInput: async (promptText: string) => {
             return new Promise<string>((resolve) => {
               setPendingInputRequest({ promptText, resolve });
             });
           },
         });
-
-        appendLog('success', '✔ Execution finished successfully.');
-      } else if (
-        activeFile.language === 'javascript' ||
-        activeFile.language === 'typescript'
-      ) {
+        appendLog('success', `✔ Execution of "${activeFile.name}" finished successfully.`);
+      } else if (activeFile.language === 'javascript' || activeFile.language === 'typescript') {
         await runJavaScriptCode({
           code: activeFile.content,
-          onStdout: (text) => appendLog('stdout', text),
-          onStderr: (text) => appendLog('stderr', text),
+          onStdout: (t) => appendLog('stdout', t),
+          onStderr: (e) => appendLog('stderr', e),
         });
-        appendLog('success', '✔ Execution finished.');
-      } else if (activeFile.language === 'html' || activeFile.language === 'css') {
+        appendLog('success', `✔ JavaScript execution finished.`);
+      } else if (activeFile.language === 'sql') {
+        const results = await executeSqlQuery(activeFile.content);
+        results.forEach((r) => {
+          appendLog('success', `Table Result (${r.values.length} rows, ${r.executionTimeMs}ms):`);
+          appendLog('stdout', r.columns.join(' | '));
+          r.values.slice(0, 10).forEach((row) => {
+            appendLog('stdout', row.join(' | '));
+          });
+        });
+      } else if (activeFile.language === 'markdown') {
+        setActiveBottomTab('markdown');
+        appendLog('markdown', activeFile.content);
+      } else if (activeFile.language === 'html') {
         setActiveBottomTab('preview');
-        appendLog('system', 'ℹ Rerendered HTML/CSS live preview panel.');
-      } else if (activeFile.language === 'json') {
-        try {
-          JSON.parse(activeFile.content);
-          appendLog('success', '✔ Valid JSON syntax.');
-        } catch (e: any) {
-          appendLog('stderr', `JSON Syntax Error: ${e.message}`);
-        }
+        appendLog('success', 'Loaded HTML preview into live web view.');
       } else {
-        appendLog('stdout', `[Output for ${activeFile.name}]\n` + activeFile.content);
-        appendLog('success', '✔ Displayed file contents.');
+        appendLog('stdout', activeFile.content);
       }
     } catch (err: any) {
-      appendLog('error', `Execution Exception: ${err.message || String(err)}`);
+      appendLog('error', err.message || String(err));
     } finally {
       setIsRunning(false);
-      setPendingInputRequest(null);
+      handleFinishExecution();
     }
   };
 
-  // Submit Terminal Input / Stdin response
-  const handleTerminalInputSubmit = (e: React.FormEvent) => {
+  const handleTerminalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const text = terminalInputText;
-    setTerminalInputText('');
+    if (!terminalInputText.trim() && !pendingInputRequest) return;
 
     if (pendingInputRequest) {
-      // Resolve Python input() call
-      appendLog('input-response', `> ${text}`);
-      const resolver = pendingInputRequest.resolve;
+      const val = terminalInputText;
+      appendLog('input-response', val);
+      setTerminalInputText('');
+      const resolve = pendingInputRequest.resolve;
       setPendingInputRequest(null);
-      resolver(text);
+      resolve(val);
       return;
     }
 
-    // CLI Command mode inside terminal input box
-    if (!text.trim()) return;
-    appendLog('input-response', `$ ${text}`);
-    const cmd = text.trim().toLowerCase();
+    const cmd = terminalInputText.trim();
+    setTerminalInputText('');
+    setCommandHistory((prev) => [...prev, cmd]);
+    setHistoryIndex(-1);
 
-    if (cmd === 'clear' || cmd === 'cls') {
-      setTerminalLogs([]);
-    } else if (cmd === 'run') {
-      handleRunCode();
-    } else if (cmd === 'ls' || cmd === 'files') {
-      appendLog('stdout', 'Workspace Files:\n' + files.map((f) => `- ${f.name} (${f.language})`).join('\n'));
-    } else if (cmd.startsWith('pip install ')) {
-      const pkg = cmd.replace('pip install ', '').trim();
-      appendLog('system', `Attempting Pyodide package load for '${pkg}'...`);
-      loadPyodideEngine()
-        .then((pyodide) => {
-          return pyodide.loadPackage(pkg);
-        })
-        .then(() => {
-          appendLog('success', `Successfully installed package '${pkg}' into WebAssembly runtime.`);
-        })
-        .catch((err) => {
-          appendLog('stderr', `Failed to install '${pkg}': ${err.message}`);
+    await dbSaveTerminalCommand(cmd);
+
+    await processShellCommand(cmd, {
+      files,
+      folders,
+      setFiles,
+      setFolders,
+      activeFileId: activeTabId,
+      setActiveFileId: (id) => setActiveTabId(id),
+      appendLog,
+      clearLogs: () => setTerminalLogs([]),
+      setTheme: (t) => handleUpdateSettings({ theme: t }),
+      onRequestInput: async (promptText) => {
+        return new Promise<string>((res) => {
+          setPendingInputRequest({ promptText, resolve: res });
         });
-    } else if (cmd === 'help') {
-      appendLog(
-        'system',
-        `Available Commands:\n- run : Run active file\n- clear : Clear terminal logs\n- ls : List workspace files\n- pip install <package> : Load Pyodide package (e.g. numpy, pandas, matplotlib)\n- help : Show this help menu`
-      );
-    } else {
-      appendLog('stderr', `Command not recognized: '${text}'. Type 'help' for available CLI commands.`);
-    }
-  };
-
-  // Keyboard shortcut Ctrl+Enter or Cmd+Enter to Run Code
-  const handleEditorMount: OnMount = (editor, monaco) => {
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
-      handleRunCode();
+      },
+      isReplMode,
+      setIsReplMode,
+      currentDir,
+      setCurrentDir,
+      setActiveBottomTab,
     });
   };
 
-  // Combine HTML / CSS for Web Preview iframe
-  const getPreviewHtml = () => {
-    const htmlFile = files.find((f) => f.language === 'html')?.content || activeFile.content;
-    const cssFile = files.find((f) => f.language === 'css')?.content || '';
-    const jsFile = files.find((f) => f.language === 'javascript')?.content || '';
-
-    return `
-<!DOCTYPE html>
-<html>
-<head>
-  <style>${cssFile}</style>
-</head>
-<body>
-  ${htmlFile}
-  <script>${jsFile}</script>
-</body>
-</html>
-    `;
+  const handleTerminalKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (commandHistory.length === 0) return;
+      const nextIdx = historyIndex === -1 ? commandHistory.length - 1 : Math.max(0, historyIndex - 1);
+      setHistoryIndex(nextIdx);
+      setTerminalInputText(commandHistory[nextIdx]);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (historyIndex === -1) return;
+      const nextIdx = historyIndex + 1;
+      if (nextIdx >= commandHistory.length) {
+        setHistoryIndex(-1);
+        setTerminalInputText('');
+      } else {
+        setHistoryIndex(nextIdx);
+        setTerminalInputText(commandHistory[nextIdx]);
+      }
+    }
   };
 
+  const handleEditorMount: OnMount = (editor, monaco) => {
+    editorRef.current = editor;
+    defineCustomMonacoThemes(monaco);
+
+    // Format Document command in Monaco
+    editor.addAction({
+      id: 'custom-format-document',
+      label: 'Format Document (Black / Prettier)',
+      keybindings: [monaco.KeyMod.Shift | monaco.KeyMod.Alt | monaco.KeyCode.KeyF],
+      run: () => {
+        handleFormatDocument();
+      },
+    });
+
+    // Save command
+    editor.addAction({
+      id: 'custom-save-document',
+      label: 'Save Document',
+      keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS],
+      run: () => {
+        if (settings.formatOnSave) {
+          handleFormatDocument();
+        }
+        dbSaveFile(activeFile);
+        appendLog('success', `Saved "${activeFile.name}".`);
+      },
+    });
+
+    editor.onDidChangeCursorPosition((e) => {
+      const model = editor.getModel();
+      setCursorPos({
+        line: e.position.lineNumber,
+        col: e.position.column,
+        chars: model ? model.getValueLength() : 0,
+      });
+    });
+  };
+
+  const getFileIcon = (lang?: SupportedLanguage) => {
+    switch (lang) {
+      case 'python':
+        return 'code';
+      case 'javascript':
+      case 'typescript':
+        return 'javascript';
+      case 'html':
+        return 'html';
+      case 'css':
+        return 'css';
+      case 'json':
+        return 'data_object';
+      case 'markdown':
+        return 'article';
+      case 'sql':
+        return 'database';
+      case 'cpp':
+        return 'terminal';
+      case 'rust':
+        return 'shield';
+      default:
+        return 'draft';
+    }
+  };
+
+  const getPreviewHtml = () => {
+    const htmlFile = files.find((f) => f.language === 'html' || f.name.endsWith('.html'));
+    const cssFile = files.find((f) => f.language === 'css' || f.name.endsWith('.css'));
+    const jsFile = files.find((f) => f.language === 'javascript' || f.name.endsWith('.js'));
+
+    const htmlContent = htmlFile ? htmlFile.content : '<h1>No HTML file found</h1>';
+    const cssContent = cssFile ? `<style>${cssFile.content}</style>` : '';
+    const jsContent = jsFile ? `<script>${jsFile.content}</script>` : '';
+
+    return `<!DOCTYPE html><html><head>${cssContent}</head><body>${htmlContent}${jsContent}</body></html>`;
+  };
+
+  const paletteActions: CommandPaletteAction[] = [
+    {
+      id: 'run-code',
+      title: 'Run Active File',
+      category: 'Run',
+      icon: 'play_arrow',
+      shortcut: 'F5 / Ctrl+Enter',
+      action: handleRunCode,
+    },
+    {
+      id: 'format-document',
+      title: 'Format Document (Black / Prettier)',
+      category: 'Editor',
+      icon: 'format_align_left',
+      shortcut: 'Shift+Alt+F',
+      action: handleFormatDocument,
+    },
+    {
+      id: 'open-todo-tree',
+      title: 'Open Todo Tree & Task Inspector',
+      category: 'Extensions',
+      icon: 'checklist',
+      action: () => setIsTodoTreeOpen(true),
+    },
+    {
+      id: 'open-regex-tester',
+      title: 'Open Regex Tester & Evaluator',
+      category: 'Extensions',
+      icon: 'code',
+      action: () => setIsRegexTesterOpen(true),
+    },
+    {
+      id: 'open-json-converter',
+      title: 'Convert JSON to TypeScript / Python Dataclass',
+      category: 'Extensions',
+      icon: 'transform',
+      action: () => setIsJsonConverterOpen(true),
+    },
+    {
+      id: 'open-color-palette',
+      title: 'Open CSS Color Swatch & Palette Picker',
+      category: 'Extensions',
+      icon: 'palette',
+      action: () => setIsColorPaletteOpen(true),
+    },
+    {
+      id: 'generate-docstring',
+      title: 'Generate Python Docstring (PEP 257)',
+      category: 'Extensions',
+      icon: 'auto_fix_high',
+      action: handleGenerateDocstring,
+    },
+    {
+      id: 'open-settings-tab',
+      title: 'Open Settings Sidebar',
+      category: 'Preferences',
+      icon: 'settings',
+      action: () => {
+        setIsSidebarOpen(true);
+        setSidebarTab('settings');
+      },
+    },
+    {
+      id: 'open-sql-studio',
+      title: 'Open SQL Studio & Tables',
+      category: 'View',
+      icon: 'database',
+      action: () => {
+        setIsSidebarOpen(true);
+        setSidebarTab('sql');
+      },
+    },
+    {
+      id: 'open-extensions',
+      title: 'Open Extensions Marketplace',
+      category: 'View',
+      icon: 'extension',
+      action: () => {
+        setIsSidebarOpen(true);
+        setSidebarTab('extensions');
+      },
+    },
+    {
+      id: 'open-challenges',
+      title: 'Open LeetCode Challenges',
+      category: 'View',
+      icon: 'sports_esports',
+      action: () => {
+        setIsSidebarOpen(true);
+        setSidebarTab('challenges');
+      },
+    },
+    {
+      id: 'open-scratchpad',
+      title: 'Open Scratchpad & Code Snippets',
+      category: 'View',
+      icon: 'edit_note',
+      action: () => {
+        setIsSidebarOpen(true);
+        setSidebarTab('scratchpad');
+      },
+    },
+    {
+      id: 'export-zip',
+      title: 'Export Workspace as ZIP',
+      category: 'File',
+      icon: 'folder_zip',
+      action: () => {
+        handleExportWorkspaceZip();
+      },
+    },
+    {
+      id: 'open-files-manager',
+      title: 'Open Universal Files Manager (/files)',
+      category: 'Navigation',
+      icon: 'folder',
+      action: () => onNavigate('files', 'morph'),
+    },
+    {
+      id: 'open-notebook-3',
+      title: 'Open Notebook 3.0 (Pyodide WASM & CodeMirror)',
+      category: 'Navigation',
+      icon: 'auto_stories',
+      action: () => onNavigate('notebook', 'morph'),
+    },
+    {
+      id: 'open-version-hub',
+      title: 'Open Version Hub & Multi-Launcher',
+      category: 'Navigation',
+      icon: 'apps',
+      action: () => onNavigate('hub', 'morph'),
+    },
+    {
+      id: 'view-dmca',
+      title: 'View DMCA Notice & Copyright Policy',
+      category: 'Legal',
+      icon: 'gavel',
+      action: () => setLegalModalTab('dmca'),
+    },
+    {
+      id: 'view-tos',
+      title: 'View Terms of Service (/termsofservice)',
+      category: 'Legal',
+      icon: 'description',
+      action: () => onNavigate('terms', 'morph'),
+    },
+    {
+      id: 'view-privacy',
+      title: 'View Privacy Policy (/privacy-policy)',
+      category: 'Legal',
+      icon: 'policy',
+      action: () => onNavigate('privacy', 'morph'),
+    },
+  ];
+
   return (
-    <div className="h-screen w-full flex flex-col bg-[#0b1326] text-[#dae2fd] overflow-hidden select-none font-body-md">
-      {/* Top IDE Navigation Header */}
-      <header className="h-14 bg-[#060e20] border-b border-[#424754]/30 flex items-center justify-between px-4 shrink-0 z-30">
-        {/* Left Brand & Sidebar Toggle */}
+    <div className="flex flex-col h-screen w-screen bg-[#181818] text-[#cccccc] font-sans select-none overflow-hidden">
+      {/* Top Application Bar */}
+      <header className="h-9 bg-[#1e1e1e] border-b border-[#2b2b2b] flex items-center justify-between px-3 shrink-0 text-xs select-none">
+        {/* Left branding & menu */}
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => onNavigate('landing', 'push_back')}
-            className="flex items-center gap-2 hover:opacity-80 transition-opacity text-[#adc6ff] font-bold text-headline-sm"
-          >
-            <span className="material-symbols-outlined text-[22px]">code</span>
-            NBonline
-          </button>
-          <span className="text-[#424754]">/</span>
-          <span className="text-body-sm font-code-sm text-[#c2c6d6] bg-[#131b2e] px-2 py-0.5 rounded border border-[#424754]/20">
-            {activeFile.name}
-          </span>
-        </div>
-
-        {/* Center Run & Primary Controls */}
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleRunCode}
-            disabled={isRunning}
-            className={`flex items-center gap-2 px-5 py-2 rounded-lg font-bold text-body-md shadow-md transition-all cursor-pointer ${
-              isRunning
-                ? 'bg-[#222a3d] text-[#8c909f] cursor-not-allowed'
-                : 'bg-[#4edea3] text-[#003824] hover:bg-[#00a572] hover:text-white shadow-[0_0_12px_rgba(78,222,163,0.3)]'
-            }`}
-            title="Run Code (Ctrl+Enter)"
-          >
-            <span className="material-symbols-outlined text-[18px]">
-              {isRunning ? 'sync' : 'play_arrow'}
-            </span>
-            {isRunning ? 'Running...' : 'Run Code'}
-          </button>
-
-          {/* Pyodide Engine Indicator */}
           <div
-            className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border text-label-caps font-code-sm ${
-              pyodideStatus === 'ready'
-                ? 'border-[#4edea3]/40 bg-[#4edea3]/10 text-[#4edea3]'
-                : pyodideStatus === 'loading'
-                ? 'border-[#adc6ff]/40 bg-[#adc6ff]/10 text-[#adc6ff] animate-pulse'
-                : 'border-[#424754]/40 bg-[#131b2e] text-[#c2c6d6]'
-            }`}
+            onClick={() => onNavigate('landing')}
+            className="flex items-center gap-1.5 cursor-pointer font-bold tracking-tight text-white hover:opacity-90 transition-opacity"
           >
-            <span className="w-2 h-2 rounded-full bg-current"></span>
-            {pyodideStatus === 'ready'
-              ? 'Pyodide 3.11 Ready'
-              : pyodideStatus === 'loading'
-              ? 'Loading WASM...'
-              : 'Pyodide Standby'}
+            <NBLogo size="xs" showText={true} />
+          </div>
+
+          <div className="h-3.5 w-px bg-[#333333]" />
+
+          {/* Quick Action Menus */}
+          <div className="flex items-center gap-1 text-[11px] text-[#a0a0a0]">
+            <button
+              onClick={() => handleCreateFile('script.py')}
+              className="px-2 py-0.5 rounded hover:bg-[#2e2e2e] hover:text-white cursor-pointer transition-colors"
+            >
+              New File
+            </button>
+            <button
+              onClick={() => setIsCommandPaletteOpen(true)}
+              className="px-2 py-0.5 rounded hover:bg-[#2e2e2e] hover:text-white cursor-pointer transition-colors"
+            >
+              Command Palette
+            </button>
+            <button
+              onClick={() => {
+                setIsSidebarOpen(true);
+                setSidebarTab('extensions');
+              }}
+              className="px-2 py-0.5 rounded hover:bg-[#2e2e2e] hover:text-white cursor-pointer transition-colors"
+            >
+              Extensions
+            </button>
+            <button
+              onClick={() => setLegalModalTab('terms')}
+              className="px-2 py-0.5 rounded hover:bg-[#2e2e2e] hover:text-white cursor-pointer transition-colors"
+            >
+              Legal & DMCA
+            </button>
           </div>
         </div>
 
-        {/* Right Actions & Options */}
+        {/* Center Quick Search Button */}
+        <button
+          onClick={() => setIsCommandPaletteOpen(true)}
+          className="px-3 py-1 bg-[#252526] hover:bg-[#2d2d2d] border border-[#3c3c3c] rounded text-[11px] text-[#888888] hover:text-white flex items-center gap-2 cursor-pointer transition-all shadow-xs"
+        >
+          <Search className="w-3.5 h-3.5" />
+          <span>Search files, commands (Ctrl+P)...</span>
+          <kbd className="px-1 py-0.2 bg-[#1e1e1e] border border-[#444444] rounded text-[9px] font-mono">
+            ⌘P
+          </kbd>
+        </button>
+
+        {/* Right Action Buttons */}
         <div className="flex items-center gap-2">
-          {/* Toggle Sidebar */}
+          {/* Universal Files Manager Switcher */}
           <button
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className={`p-2 rounded hover:bg-[#2d3449] text-[#c2c6d6] transition-colors cursor-pointer ${
-              isSidebarOpen ? 'bg-[#1e2738] text-[#adc6ff]' : ''
+            onClick={() => onNavigate('files', 'morph')}
+            className="px-2.5 py-1 rounded bg-[#00e676]/15 hover:bg-[#00e676]/25 border border-[#00e676]/30 text-[#00e676] font-medium text-[11px] flex items-center gap-1.5 cursor-pointer transition-all"
+            title="Open Universal Files Manager (/files)"
+          >
+            <HardDrive className="w-3.5 h-3.5" />
+            <span>Files</span>
+          </button>
+
+          {/* Notebook 3.0 Switcher */}
+          <button
+            onClick={() => onNavigate('notebook', 'morph')}
+            className="px-2.5 py-1 rounded bg-[#adc6ff]/15 hover:bg-[#adc6ff]/25 border border-[#adc6ff]/30 text-[#adc6ff] font-medium text-[11px] flex items-center gap-1.5 cursor-pointer transition-all"
+            title="Open Notebook 3.0 (/notebook)"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Notebook 3.0</span>
+          </button>
+
+          {/* Run Code Button */}
+          <button
+            onClick={handleRunCode}
+            disabled={isRunning}
+            className={`px-3 py-1 rounded text-white font-medium flex items-center gap-1.5 cursor-pointer shadow-xs transition-all ${
+              isRunning
+                ? 'bg-[#ca8a04] cursor-not-allowed'
+                : 'bg-[#0e639c] hover:bg-[#1177bb] active:scale-98'
             }`}
-            title="Toggle File Explorer"
+            title="Run active script (F5)"
           >
-            <span className="material-symbols-outlined text-[20px]">side_navigation</span>
+            {isRunning ? (
+              <Hourglass className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Play className="w-3.5 h-3.5 fill-current" />
+            )}
+            <span>{isRunning ? 'Running...' : 'Run'}</span>
           </button>
 
-          {/* Settings shortcut */}
           <button
-            onClick={() => onNavigate('settings', 'push')}
-            className="p-2 rounded hover:bg-[#2d3449] text-[#c2c6d6] transition-colors cursor-pointer"
-            title="IDE Settings"
+            onClick={() => onNavigate('landing')}
+            className="p-1 text-[#858585] hover:text-white rounded hover:bg-[#2e2e2e] transition-colors"
+            title="Exit to Home"
           >
-            <span className="material-symbols-outlined text-[20px]">settings</span>
-          </button>
-
-          {/* Theme Toggle */}
-          <button
-            onClick={() => setEditorTheme(editorTheme === 'vs-dark' ? 'light' : 'vs-dark')}
-            className="p-2 rounded hover:bg-[#2d3449] text-[#c2c6d6] transition-colors cursor-pointer"
-            title="Toggle Editor Theme"
-          >
-            <span className="material-symbols-outlined text-[20px]">
-              {editorTheme === 'vs-dark' ? 'dark_mode' : 'light_mode'}
-            </span>
+            <Home className="w-4 h-4" />
           </button>
         </div>
       </header>
 
-      {/* Main Workspace Body */}
-      <div className="flex-1 flex overflow-hidden relative">
-        {/* File Explorer Sidebar */}
-        {isSidebarOpen && (
-          <aside className="w-64 bg-[#0b1326] border-r border-[#424754]/30 flex flex-col shrink-0">
-            {/* Sidebar Header */}
-            <div className="p-3 border-b border-[#424754]/20 flex items-center justify-between bg-[#060e20]">
-              <span className="font-label-caps text-[#c2c6d6] tracking-wider uppercase">
-                EXPLORER
-              </span>
-              <button
-                onClick={() => setIsAddingFile(true)}
-                className="p-1 rounded hover:bg-[#2d3449] text-[#adc6ff] transition-colors cursor-pointer"
-                title="Create New File"
-              >
-                <span className="material-symbols-outlined text-[18px]">add</span>
-              </button>
-            </div>
+      {/* Main IDE Body */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* Left Activity Bar */}
+        <div className="w-12 bg-[#1e1e1e] border-r border-[#2b2b2b] flex flex-col items-center py-2 gap-1.5 shrink-0 z-20 select-none">
+          <button
+            onClick={() => {
+              if (isSidebarOpen && sidebarTab === 'files') {
+                setIsSidebarOpen(false);
+              } else {
+                setIsSidebarOpen(true);
+                setSidebarTab('files');
+              }
+            }}
+            className={`p-2 rounded transition-colors cursor-pointer ${
+              isSidebarOpen && sidebarTab === 'files'
+                ? 'bg-[#252526] text-white border-l-2 border-[#007acc]'
+                : 'text-[#858585] hover:text-white'
+            }`}
+            title="Explorer (Files)"
+          >
+            <Folder className="w-5 h-5" />
+          </button>
 
-            {/* Add New File Input */}
-            {isAddingFile && (
-              <div className="p-2 border-b border-[#424754]/20 bg-[#131b2e] flex items-center gap-1">
-                <input
-                  type="text"
-                  placeholder="filename.py, .js, .html..."
-                  value={newFileName}
-                  onChange={(e) => setNewFileName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleCreateFile();
-                    if (e.key === 'Escape') setIsAddingFile(false);
-                  }}
-                  autoFocus
-                  className="w-full bg-[#0b1326] border border-[#424754]/40 rounded px-2 py-1 text-code-sm font-code-sm text-[#dae2fd] focus:outline-none focus:border-[#adc6ff]"
-                />
-                <button
-                  onClick={handleCreateFile}
-                  className="p-1 text-[#4edea3] hover:opacity-80"
-                >
-                  <span className="material-symbols-outlined text-[18px]">check</span>
-                </button>
-              </div>
+          {/* Direct Universal Files Link */}
+          <button
+            onClick={() => onNavigate('files', 'morph')}
+            className="p-2 rounded text-[#858585] hover:text-[#00e676] hover:bg-[#252526] transition-colors cursor-pointer"
+            title="Open Universal Directory (/files)"
+          >
+            <HardDrive className="w-5 h-5" />
+          </button>
+
+          <button
+            onClick={() => {
+              if (isSidebarOpen && sidebarTab === 'search') {
+                setIsSidebarOpen(false);
+              } else {
+                setIsSidebarOpen(true);
+                setSidebarTab('search');
+              }
+            }}
+            className={`p-2 rounded transition-colors cursor-pointer ${
+              isSidebarOpen && sidebarTab === 'search'
+                ? 'bg-[#252526] text-white border-l-2 border-[#007acc]'
+                : 'text-[#858585] hover:text-white'
+            }`}
+            title="Search Workspace"
+          >
+            <Search className="w-5 h-5" />
+          </button>
+
+          <button
+            onClick={() => {
+              if (isSidebarOpen && sidebarTab === 'git') {
+                setIsSidebarOpen(false);
+              } else {
+                setIsSidebarOpen(true);
+                setSidebarTab('git');
+              }
+            }}
+            className={`p-2 rounded transition-colors cursor-pointer ${
+              isSidebarOpen && sidebarTab === 'git'
+                ? 'bg-[#252526] text-white border-l-2 border-[#007acc]'
+                : 'text-[#858585] hover:text-white'
+            }`}
+            title="Source Control (Git)"
+          >
+            <GitCommit className="w-5 h-5" />
+          </button>
+
+          <button
+            onClick={() => {
+              if (isSidebarOpen && sidebarTab === 'extensions') {
+                setIsSidebarOpen(false);
+              } else {
+                setIsSidebarOpen(true);
+                setSidebarTab('extensions');
+              }
+            }}
+            className={`p-2 rounded transition-colors cursor-pointer ${
+              isSidebarOpen && sidebarTab === 'extensions'
+                ? 'bg-[#252526] text-white border-l-2 border-[#007acc]'
+                : 'text-[#858585] hover:text-white'
+            }`}
+            title="Extensions Marketplace"
+          >
+            <Blocks className="w-5 h-5" />
+          </button>
+
+          <button
+            onClick={() => {
+              if (isSidebarOpen && sidebarTab === 'sql') {
+                setIsSidebarOpen(false);
+              } else {
+                setIsSidebarOpen(true);
+                setSidebarTab('sql');
+              }
+            }}
+            className={`p-2 rounded transition-colors cursor-pointer ${
+              isSidebarOpen && sidebarTab === 'sql'
+                ? 'bg-[#252526] text-white border-l-2 border-[#007acc]'
+                : 'text-[#858585] hover:text-white'
+            }`}
+            title="SQL Studio & SQLite Workbench"
+          >
+            <Database className="w-5 h-5" />
+          </button>
+
+          <button
+            onClick={() => {
+              if (isSidebarOpen && sidebarTab === 'challenges') {
+                setIsSidebarOpen(false);
+              } else {
+                setIsSidebarOpen(true);
+                setSidebarTab('challenges');
+              }
+            }}
+            className={`p-2 rounded transition-colors cursor-pointer ${
+              isSidebarOpen && sidebarTab === 'challenges'
+                ? 'bg-[#252526] text-white border-l-2 border-[#007acc]'
+                : 'text-[#858585] hover:text-white'
+            }`}
+            title="LeetCode & Algorithm Challenges"
+          >
+            <Gamepad2 className="w-5 h-5" />
+          </button>
+
+          <button
+            onClick={() => {
+              if (isSidebarOpen && sidebarTab === 'scratchpad') {
+                setIsSidebarOpen(false);
+              } else {
+                setIsSidebarOpen(true);
+                setSidebarTab('scratchpad');
+              }
+            }}
+            className={`p-2 rounded transition-colors cursor-pointer ${
+              isSidebarOpen && sidebarTab === 'scratchpad'
+                ? 'bg-[#252526] text-white border-l-2 border-[#007acc]'
+                : 'text-[#858585] hover:text-white'
+            }`}
+            title="Scratchpad & Code Snippets"
+          >
+            <FileEdit className="w-5 h-5" />
+          </button>
+
+          {/* Bottom section of Activity Bar */}
+          <div className="mt-auto flex flex-col gap-1.5">
+            <button
+              onClick={() => setIsDocsOpen(true)}
+              className="p-2 text-[#858585] hover:text-white transition-colors cursor-pointer"
+              title="Documentation"
+            >
+              <BookOpen className="w-5 h-5" />
+            </button>
+
+            <button
+              onClick={() => setLegalModalTab('terms')}
+              className="p-2 text-[#858585] hover:text-white transition-colors cursor-pointer"
+              title="Legal, Terms, DMCA & Licenses"
+            >
+              <Scale className="w-5 h-5" />
+            </button>
+
+            <button
+              onClick={() => {
+                if (isSidebarOpen && sidebarTab === 'settings') {
+                  setIsSidebarOpen(false);
+                } else {
+                  setIsSidebarOpen(true);
+                  setSidebarTab('settings');
+                }
+              }}
+              className={`p-2 rounded transition-colors cursor-pointer ${
+                isSidebarOpen && sidebarTab === 'settings'
+                  ? 'bg-[#252526] text-white border-l-2 border-[#007acc]'
+                  : 'text-[#858585] hover:text-white'
+              }`}
+              title="Settings Sidebar (Expands)"
+            >
+              <Settings className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Collapsible / Expandable Sidebar Drawer Panel */}
+        {isSidebarOpen && (
+          <aside
+            style={{
+              width:
+                sidebarTab === 'settings' && isSettingsExpanded
+                  ? '560px'
+                  : sidebarTab === 'sql' || sidebarTab === 'extensions'
+                  ? '340px'
+                  : '280px',
+            }}
+            className="bg-[#181818] border-r border-[#2b2b2b] flex flex-col shrink-0 transition-all duration-150 relative z-10"
+          >
+            {sidebarTab === 'files' && (
+              <FileExplorer
+                files={files}
+                folders={folders}
+                activeFileId={activeTabId}
+                onSelectFile={(id) => setActiveTabId(id)}
+                onCreateFile={handleCreateFile}
+                onCreateFolder={handleCreateFolder}
+                onRenameFile={handleRenameFile}
+                onRenameFolder={handleRenameFolder}
+                onDeleteFile={handleDeleteFile}
+                onDeleteFolder={handleDeleteFolder}
+                onDuplicateFile={handleDuplicateFile}
+                onUploadFiles={handleUploadFiles}
+                onExportWorkspace={handleExportWorkspaceZip}
+                onImportWorkspace={(uploaded) => {
+                  if (Array.isArray(uploaded)) {
+                    handleUploadFiles(uploaded);
+                  }
+                }}
+                onOpenFilesManager={() => onNavigate('files', 'morph')}
+                onOpenNotebook={() => onNavigate('notebook', 'morph')}
+              />
             )}
 
-            {/* File Items List */}
-            <div className="flex-1 overflow-y-auto p-2 space-y-1 font-code-sm text-[#c2c6d6]">
-              {files.map((file) => (
-                <div
-                  key={file.id}
-                  onClick={() => setActiveTabId(file.id)}
-                  className={`flex items-center justify-between p-2 rounded cursor-pointer group transition-colors ${
-                    activeTabId === file.id
-                      ? 'bg-[#171f33] text-[#adc6ff] font-medium border border-[#adc6ff]/30'
-                      : 'hover:bg-[#131b2e] text-[#c2c6d6]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <span
-                      className={`material-symbols-outlined text-[16px] ${
-                        file.language === 'python'
-                          ? 'text-[#4edea3]'
-                          : file.language === 'javascript' || file.language === 'typescript'
-                          ? 'text-[#adc6ff]'
-                          : file.language === 'html'
-                          ? 'text-[#ffb4ab]'
-                          : 'text-[#d0bcff]'
-                      }`}
-                    >
-                      {file.language === 'python'
-                        ? 'terminal'
-                        : file.language === 'html'
-                        ? 'html'
-                        : file.language === 'json'
-                        ? 'data_object'
-                        : 'description'}
-                    </span>
-                    <span className="truncate">{file.name}</span>
-                  </div>
+            {sidebarTab === 'search' && (
+              <SearchPanel
+                files={files}
+                onSelectFile={(id) => setActiveTabId(id)}
+                onReplaceInFiles={handleReplaceInFiles}
+              />
+            )}
 
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteFile(file.id, file.name);
-                    }}
-                    className="opacity-0 group-hover:opacity-100 hover:text-[#ffb4ab] transition-opacity p-0.5"
-                    title="Delete File"
-                  >
-                    <span className="material-symbols-outlined text-[14px]">close</span>
-                  </button>
-                </div>
-              ))}
-            </div>
+            {sidebarTab === 'git' && (
+              <GitPanel
+                files={files}
+                currentBranch={currentBranch}
+                onBranchChange={(b) => setCurrentBranch(b)}
+                onSelectFile={(id) => setActiveTabId(id)}
+                onShowDiff={(f) => setDiffFile(f)}
+              />
+            )}
 
-            {/* Quick Template Switcher Footer */}
-            <div className="p-3 border-t border-[#424754]/20 bg-[#060e20]">
-              <span className="font-label-caps text-[#8c909f] block mb-2 uppercase">
-                QUICK FEATURES
-              </span>
-              <div className="space-y-1 text-body-sm font-code-sm">
-                <div
-                  onClick={() => {
-                    const sample = files.find((f) => f.id === 'main_py') || files[0];
-                    setActiveTabId(sample.id);
-                  }}
-                  className="text-[#c2c6d6] hover:text-[#adc6ff] cursor-pointer flex items-center gap-2"
-                >
-                  <span className="material-symbols-outlined text-[14px]">play_circle</span>
-                  Python + input()
-                </div>
-                <div
-                  onClick={() => {
-                    const sample = files.find((f) => f.id === 'index_html') || files[0];
-                    setActiveTabId(sample.id);
-                    setActiveBottomTab('preview');
-                  }}
-                  className="text-[#c2c6d6] hover:text-[#adc6ff] cursor-pointer flex items-center gap-2"
-                >
-                  <span className="material-symbols-outlined text-[14px]">preview</span>
-                  HTML Web Preview
-                </div>
-              </div>
-            </div>
+            {sidebarTab === 'extensions' && (
+              <ExtensionsPanel
+                extensions={extensions}
+                onToggleExtension={handleToggleExtension}
+                onInstallExtension={handleInstallExtension}
+                onLaunchExtensionAction={handleLaunchExtensionAction}
+              />
+            )}
+
+            {sidebarTab === 'sql' && <SqlStudioPanel />}
+
+            {sidebarTab === 'challenges' && (
+              <ChallengePanel onLoadProblemToEditor={handleLoadChallengeToEditor} />
+            )}
+
+            {sidebarTab === 'scratchpad' && (
+              <ScratchpadPanel onInsertSnippetToEditor={handleInsertSnippet} />
+            )}
+
+            {sidebarTab === 'settings' && (
+              <SettingsPanel
+                settings={settings}
+                onUpdateSettings={handleUpdateSettings}
+                onOpenLegal={(tab) => setLegalModalTab(tab || 'terms')}
+                onExportAllZip={handleExportWorkspaceZip}
+                isExpanded={isSettingsExpanded}
+                onToggleExpand={() => setIsSettingsExpanded(!isSettingsExpanded)}
+              />
+            )}
           </aside>
         )}
 
-        {/* Center & Bottom Panel Container */}
-        <div className="flex-1 flex flex-col min-w-0 bg-[#0b1326]">
-          {/* Open Tabs Header */}
-          <div className="h-10 bg-[#060e20] border-b border-[#424754]/30 flex items-center overflow-x-auto no-scrollbar shrink-0">
+        {/* Center & Lower Pane */}
+        <div className="flex-1 flex flex-col min-w-0 bg-[#1e1e1e]">
+          {/* File Tabs Bar */}
+          <div className="h-8 bg-[#2d2d2d] border-b border-[#2b2b2b] flex items-center overflow-x-auto no-scrollbar shrink-0">
             {files.map((file) => (
               <div
                 key={file.id}
                 onClick={() => setActiveTabId(file.id)}
-                className={`h-full px-4 border-r border-[#424754]/20 font-code-sm text-code-sm flex items-center gap-2 shrink-0 cursor-pointer transition-colors ${
+                className={`h-full px-3 font-mono text-[12px] flex items-center gap-2 shrink-0 cursor-pointer transition-colors ${
                   activeTabId === file.id
-                    ? 'bg-[#0b1326] text-[#adc6ff] border-t-2 border-t-[#adc6ff] font-medium'
-                    : 'text-[#c2c6d6] hover:bg-[#131b2e]'
+                    ? 'bg-[#1e1e1e] text-white border-t-2 border-t-[#007acc] font-semibold'
+                    : 'text-[#969696] hover:bg-[#2a2d2e] hover:text-[#cccccc]'
                 }`}
               >
+                <FileTypeIcon language={file.language} className="w-3.5 h-3.5" />
                 <span>{file.name}</span>
-                <span
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteFile(file.id, file.name);
-                  }}
-                  className="material-symbols-outlined text-[14px] hover:text-[#ffb4ab]"
-                >
-                  close
-                </span>
+                {files.length > 1 && (
+                  <span
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeleteFile(file.id);
+                    }}
+                    className="p-0.5 rounded hover:bg-[#333333] hover:text-[#f14c4c] transition-colors"
+                  >
+                    <X className="w-3 h-3" />
+                  </span>
+                )}
               </div>
             ))}
           </div>
 
-          {/* Upper Monaco Code Editor Pane */}
-          <div className="flex-1 relative bg-[#0b1326] overflow-hidden">
+          {/* Monaco Editor Upper Canvas */}
+          <div className="flex-1 relative bg-[#1e1e1e] overflow-hidden">
             <Editor
               height="100%"
               language={
@@ -549,222 +1545,412 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId 
                   ? 'json'
                   : activeFile.language === 'markdown'
                   ? 'markdown'
+                  : activeFile.language === 'sql'
+                  ? 'sql'
                   : 'python'
               }
               value={activeFile.content}
               onChange={handleCodeChange}
               onMount={handleEditorMount}
-              theme={editorTheme}
+              theme={settings.theme}
               options={{
-                fontSize: fontSize,
-                wordWrap: wordWrap,
-                minimap: { enabled: false },
+                fontSize: settings.fontSize,
+                tabSize: settings.tabSize,
+                wordWrap: settings.wordWrap,
+                minimap: { enabled: settings.minimap },
+                lineNumbers: settings.lineNumbers,
                 smoothScrolling: true,
                 cursorBlinking: 'smooth',
                 automaticLayout: true,
-                padding: { top: 12 },
-                fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
-                lineNumbers: 'on',
+                padding: { top: 8 },
+                fontFamily: settings.fontFamily,
                 scrollBeyondLastLine: false,
               }}
             />
           </div>
 
-          {/* Lower Bottom Panel (Terminal, Web Preview, Packages) */}
-          <div className="h-64 border-t border-[#424754]/30 bg-[#060e20] flex flex-col shrink-0">
-            {/* Bottom Tabs Control Bar */}
-            <div className="h-9 bg-[#131b2e] border-b border-[#424754]/20 flex items-center justify-between px-4">
-              <div className="flex items-center gap-1">
+          {/* Lower Terminal & Web Preview Panel */}
+          <div
+            className={`border-t border-[#2b2b2b] bg-[#1e1e1e] flex flex-col shrink-0 transition-all duration-300 ${
+              isTerminalMinimized ? 'h-8' : 'h-64'
+            }`}
+          >
+            {/* VS Code Bottom Panel Tabs */}
+            <div className="h-8 bg-[#252526] border-b border-[#2b2b2b] flex items-center justify-between px-3 shrink-0 text-[11px] font-mono select-none">
+              <div className="flex items-center gap-1.5">
                 <button
-                  onClick={() => setActiveBottomTab('terminal')}
-                  className={`px-3 py-1 text-code-sm font-code-sm rounded flex items-center gap-1.5 transition-colors cursor-pointer ${
-                    activeBottomTab === 'terminal'
-                      ? 'bg-[#222a3d] text-[#adc6ff] font-bold'
-                      : 'text-[#c2c6d6] hover:text-[#dae2fd]'
+                  onClick={() => {
+                    setActiveBottomTab('terminal');
+                    setIsTerminalMinimized(false);
+                  }}
+                  className={`px-2.5 py-1 rounded flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    activeBottomTab === 'terminal' && !isTerminalMinimized
+                      ? 'bg-[#1e1e1e] text-white font-semibold'
+                      : 'text-[#858585] hover:text-white'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[16px]">terminal</span>
-                  Terminal &amp; Stdout
-                  {pendingInputRequest && (
-                    <span className="w-2 h-2 rounded-full bg-[#ffb4ab] animate-ping" />
+                  <Terminal className="w-3.5 h-3.5 text-[#38bdf8]" />
+                  <span>TERMINAL</span>
+                  {terminalLogs.length > 0 && (
+                    <span className="px-1.5 py-0.2 bg-[#333333] text-[#aaaaaa] rounded-full text-[9px]">
+                      {terminalLogs.length}
+                    </span>
                   )}
                 </button>
 
                 <button
-                  onClick={() => setActiveBottomTab('preview')}
-                  className={`px-3 py-1 text-code-sm font-code-sm rounded flex items-center gap-1.5 transition-colors cursor-pointer ${
-                    activeBottomTab === 'preview'
-                      ? 'bg-[#222a3d] text-[#adc6ff] font-bold'
-                      : 'text-[#c2c6d6] hover:text-[#dae2fd]'
+                  onClick={() => {
+                    setActiveBottomTab('markdown');
+                    setIsTerminalMinimized(false);
+                  }}
+                  className={`px-2.5 py-1 rounded flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    activeBottomTab === 'markdown' && !isTerminalMinimized
+                      ? 'bg-[#1e1e1e] text-white font-semibold'
+                      : 'text-[#858585] hover:text-white'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[16px]">preview</span>
-                  Web Preview
+                  <FileText className="w-3.5 h-3.5 text-[#a78bfa]" />
+                  <span>MARKDOWN LIVE</span>
                 </button>
 
                 <button
-                  onClick={() => setActiveBottomTab('packages')}
-                  className={`px-3 py-1 text-code-sm font-code-sm rounded flex items-center gap-1.5 transition-colors cursor-pointer ${
-                    activeBottomTab === 'packages'
-                      ? 'bg-[#222a3d] text-[#adc6ff] font-bold'
-                      : 'text-[#c2c6d6] hover:text-[#dae2fd]'
+                  onClick={() => {
+                    setActiveBottomTab('preview');
+                    setIsTerminalMinimized(false);
+                  }}
+                  className={`px-2.5 py-1 rounded flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    activeBottomTab === 'preview' && !isTerminalMinimized
+                      ? 'bg-[#1e1e1e] text-white font-semibold'
+                      : 'text-[#858585] hover:text-white'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[16px]">package_2</span>
-                  WASM Packages
+                  <Globe className="w-3.5 h-3.5 text-[#f59e0b]" />
+                  <span>WEB PREVIEW</span>
                 </button>
               </div>
 
-              {/* Clear Log Button */}
-              {activeBottomTab === 'terminal' && (
+              {/* Terminal Right Controls */}
+              <div className="flex items-center gap-2">
+                {copiedToast && (
+                  <span className="text-[#34d399] font-mono text-[10px] flex items-center gap-1 animate-pulse">
+                    <Check className="w-3 h-3" />
+                    Copied Output!
+                  </span>
+                )}
+
+                <button
+                  onClick={handleCopyTerminalOutput}
+                  className="p-1 text-[#858585] hover:text-white rounded hover:bg-[#333333] transition-colors cursor-pointer"
+                  title="Copy All Terminal Output"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                </button>
+
+                <button
+                  onClick={() => setIsTerminalPinned(!isTerminalPinned)}
+                  className={`p-1 rounded transition-colors cursor-pointer ${
+                    isTerminalPinned ? 'text-[#38bdf8]' : 'text-[#858585] hover:text-white'
+                  }`}
+                  title={isTerminalPinned ? 'Terminal Pinned Open' : 'Pin Terminal Open'}
+                >
+                  <Pin className="w-3.5 h-3.5" />
+                </button>
+
                 <button
                   onClick={() => setTerminalLogs([])}
-                  className="text-body-sm text-[#8c909f] hover:text-[#ffb4ab] flex items-center gap-1 cursor-pointer"
-                  title="Clear Terminal Output"
+                  className="p-1 text-[#858585] hover:text-white rounded hover:bg-[#333333] transition-colors cursor-pointer"
+                  title="Clear Terminal"
                 >
-                  <span className="material-symbols-outlined text-[16px]">delete_sweep</span>
-                  Clear
+                  <Ban className="w-3.5 h-3.5" />
                 </button>
-              )}
+
+                <button
+                  onClick={() => setIsTerminalMinimized(!isTerminalMinimized)}
+                  className="p-1 text-[#858585] hover:text-white rounded hover:bg-[#333333] transition-colors cursor-pointer"
+                  title={isTerminalMinimized ? 'Restore Terminal' : 'Minimize Terminal'}
+                >
+                  {isTerminalMinimized ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
             </div>
 
-            {/* Bottom Tab Content Area */}
-            <div className="flex-1 flex flex-col overflow-hidden relative bg-[#0b1326]">
-              {/* TAB 1: TERMINAL & INTERACTIVE STDIN INPUT */}
-              {activeBottomTab === 'terminal' && (
-                <div className="flex-1 flex flex-col overflow-hidden">
-                  {/* Logs Viewport */}
-                  <div className="flex-1 overflow-y-auto p-4 font-code-sm text-code-sm space-y-1.5 custom-scrollbar">
-                    {terminalLogs.map((log) => (
-                      <div
-                        key={log.id}
-                        className={`flex items-start gap-2 whitespace-pre-wrap leading-relaxed ${
-                          log.type === 'stderr' || log.type === 'error'
-                            ? 'text-[#ffb4ab]'
-                            : log.type === 'stdout'
-                            ? 'text-[#dae2fd]'
-                            : log.type === 'success'
-                            ? 'text-[#4edea3]'
-                            : log.type === 'input-response'
-                            ? 'text-[#adc6ff] font-bold'
-                            : 'text-[#c2c6d6]/80 italic'
-                        }`}
-                      >
-                        <span className="text-[#424754] shrink-0 text-[10px] select-none">
-                          [{log.timestamp}]
-                        </span>
-                        <span>{log.text}</span>
-                      </div>
-                    ))}
+            {/* Bottom Content Body */}
+            {!isTerminalMinimized && (
+              <div className="flex-1 flex flex-col min-h-0 bg-[#1e1e1e]">
+                {activeBottomTab === 'terminal' && (
+                  <div className="flex-1 flex flex-col min-h-0">
+                    {/* Log Lines Stream */}
+                    <div className="flex-1 p-3 overflow-y-auto font-mono text-[12px] space-y-1 custom-scrollbar">
+                      {terminalLogs.map((log) => {
+                        const isMd =
+                          log.type === 'markdown' ||
+                          (renderMarkdownInTerminal &&
+                            (log.type === 'stdout' || log.type === 'system') &&
+                            looksLikeMarkdown(log.text));
 
-                    {/* Active Input Prompt Notification Banner */}
-                    {pendingInputRequest && (
-                      <div className="p-2 bg-[#ffb4ab]/10 border border-[#ffb4ab]/30 rounded text-[#ffb4ab] flex items-center justify-between my-2 animate-pulse">
-                        <div className="flex items-center gap-2">
-                          <span className="material-symbols-outlined text-[18px]">prompt_suggestion</span>
-                          <span>
-                            Python script is waiting for user input:{' '}
-                            <strong className="underline">{pendingInputRequest.promptText || 'input()'}</strong>
+                        return (
+                          <div key={log.id} className="flex items-start gap-2 leading-relaxed">
+                            <span className="text-[#555555] shrink-0 text-[10px] select-none pt-0.5">
+                              {log.timestamp}
+                            </span>
+                            <div className="flex-1 min-w-0">
+                              {isMd ? (
+                                <div className="bg-[#111827]/70 border border-[#1f2937] rounded-md p-2.5 my-1">
+                                  <MarkdownRenderer content={log.text} />
+                                </div>
+                              ) : log.type === 'stderr' || log.type === 'error' ? (
+                                <div className="bg-[#450a0a]/30 border-l-2 border-[#ef4444] pl-2.5 py-1 text-[#fca5a5] whitespace-pre-wrap font-mono text-[12px]">
+                                  {log.text}
+                                </div>
+                              ) : (
+                                <span
+                                  className={
+                                    log.type === 'stdout'
+                                      ? 'text-[#cccccc] whitespace-pre-wrap'
+                                      : log.type === 'success'
+                                      ? 'text-[#4edea3] font-medium'
+                                      : log.type === 'cmd'
+                                      ? 'text-[#38bdf8] font-bold'
+                                      : log.type === 'input-response'
+                                      ? 'text-[#93c5fd] font-semibold flex items-center gap-1'
+                                      : 'text-[#9ca3af]'
+                                  }
+                                >
+                                  {log.type === 'input-response' && (
+                                    <CornerDownRight className="w-3 h-3 text-[#60a5fa] inline mr-1" />
+                                  )}
+                                  {log.text}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      {/* Interactive Prompt Indicator */}
+                      {pendingInputRequest && (
+                        <div className="p-2.5 bg-[#0284c7]/15 border border-[#0284c7]/40 rounded-md text-[#38bdf8] flex items-center gap-2 animate-pulse my-2">
+                          <Keyboard className="w-4 h-4" />
+                          <span className="font-semibold">
+                            {pendingInputRequest.promptText || 'Input required: Please enter response below'}
                           </span>
                         </div>
-                        <span className="font-label-caps text-[10px] uppercase tracking-wider bg-[#ffb4ab]/20 px-2 py-0.5 rounded">
-                          Type response in box below
+                      )}
+
+                      <div ref={terminalEndRef} />
+                    </div>
+
+                    {/* Terminal Input Form */}
+                    <form
+                      onSubmit={handleTerminalSubmit}
+                      className="p-2 bg-[#252526] border-t border-[#2b2b2b] flex items-center gap-2"
+                    >
+                      <span className="text-[#38bdf8] font-bold text-[13px] pl-1 select-none">
+                        {pendingInputRequest ? "input>" : `${currentDir} $`}
+                      </span>
+                      <input
+                        ref={terminalInputRef}
+                        type="text"
+                        value={terminalInputText}
+                        onChange={(e) => {
+                          setAutoMinimizeCountdown(null);
+                          setTerminalInputText(e.target.value);
+                        }}
+                        onKeyDown={handleTerminalKeyDown}
+                        placeholder={
+                          pendingInputRequest
+                            ? pendingInputRequest.promptText || 'Type response for Python input() and press Enter...'
+                            : 'Type command (e.g. python main.py, md README.md, cat utils.py, ls, help)...'
+                        }
+                        className="flex-1 bg-transparent text-white font-mono text-[12px] focus:outline-none placeholder-[#6b7280]"
+                      />
+                      <button
+                        type="submit"
+                        className="px-3 py-1 bg-[#0e639c] text-white hover:bg-[#1177bb] rounded text-[11px] font-semibold cursor-pointer transition-colors shadow-xs"
+                      >
+                        {pendingInputRequest ? 'Send' : 'Run'}
+                      </button>
+                    </form>
+                  </div>
+                )}
+
+                {activeBottomTab === 'markdown' && (
+                  <div className="flex-1 flex flex-col overflow-hidden bg-[#0d1117] p-4 custom-scrollbar overflow-y-auto">
+                    <div className="max-w-4xl mx-auto w-full">
+                      <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#30363d] text-[11px] text-[#8b949e]">
+                        <div className="flex items-center gap-2">
+                          <Sparkles className="w-3.5 h-3.5 text-[#58a6ff]" />
+                          <span className="font-semibold text-[#c9d1d9]">Realtime Markdown Autorender</span>
+                          <span className="text-[#8b949e]">({activeFile.name})</span>
+                        </div>
+                        <span className="text-[#3fb950] flex items-center gap-1.5 font-mono text-[10px]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#3fb950] animate-pulse" />
+                          Live Sync Active
                         </span>
                       </div>
-                    )}
-
-                    <div ref={terminalEndRef} />
+                      <MarkdownRenderer
+                        content={
+                          activeFile.language === 'markdown'
+                            ? activeFile.content || '*Type markdown in the editor to see real-time preview...*'
+                            : files.find((f) => f.name.endsWith('.md'))?.content || activeFile.content
+                        }
+                      />
+                    </div>
                   </div>
+                )}
 
-                  {/* Terminal Interactive Input Box Sidebar Footer */}
-                  <form
-                    onSubmit={handleTerminalInputSubmit}
-                    className="p-2 border-t border-[#424754]/30 bg-[#060e20] flex items-center gap-2"
-                  >
-                    <span className="font-code-sm text-[#4edea3] font-bold flex items-center gap-1 pl-2 shrink-0">
-                      <span className="material-symbols-outlined text-[16px]">chevron_right</span>
-                      {pendingInputRequest ? 'python_input >' : 'stdin >'}
-                    </span>
-                    <input
-                      ref={terminalInputRef}
-                      type="text"
-                      value={terminalInputText}
-                      onChange={(e) => setTerminalInputText(e.target.value)}
-                      placeholder={
-                        pendingInputRequest
-                          ? `Script prompt: "${pendingInputRequest.promptText || 'input()'}" - type value & press Enter`
-                          : 'Type CLI command or input (e.g. run, help, clear, pip install numpy)...'
-                      }
-                      className="flex-1 bg-[#131b2e] border border-[#424754]/40 rounded px-3 py-1.5 font-code-sm text-code-sm text-[#dae2fd] focus:outline-none focus:border-[#adc6ff] focus:ring-1 focus:ring-[#adc6ff]"
-                    />
-                    <button
-                      type="submit"
-                      className="bg-[#adc6ff] text-[#002e6a] px-4 py-1.5 rounded font-bold font-code-sm hover:bg-[#4d8eff] transition-colors cursor-pointer shrink-0"
-                    >
-                      {pendingInputRequest ? 'Send Input' : 'Execute'}
-                    </button>
-                  </form>
-                </div>
-              )}
-
-              {/* TAB 2: WEB PREVIEW */}
-              {activeBottomTab === 'preview' && (
-                <div className="flex-1 bg-white relative">
+                {activeBottomTab === 'preview' && (
                   <iframe
-                    title="NBonline Web Preview"
+                    title="Live Web Preview"
                     srcDoc={getPreviewHtml()}
-                    className="w-full h-full border-none"
-                    sandbox="allow-scripts"
+                    className="w-full h-full bg-white border-none"
                   />
-                </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* VS Code Bottom Status Bar */}
+          <footer className="h-6 bg-[#007acc] text-white px-3 flex items-center justify-between text-[11px] font-mono shrink-0 select-none overflow-x-auto">
+            <div className="flex items-center gap-3 shrink-0">
+              <span className="flex items-center gap-1 cursor-pointer hover:underline" onClick={() => setSidebarTab('git')}>
+                <GitCommit className="w-3.5 h-3.5" />
+                {currentBranch}*
+              </span>
+              <span>•</span>
+              <span className="flex items-center gap-1">
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    pyodideStatus === 'ready'
+                      ? 'bg-[#4ade80]'
+                      : pyodideStatus === 'loading'
+                      ? 'bg-[#fbbf24] animate-pulse'
+                      : 'bg-[#9ca3af]'
+                  }`}
+                />
+                Pyodide WASM ({pyodideStatus})
+              </span>
+              {allTodos.length > 0 && isExtensionActive(extensions, 'ext_todo_highlight') && (
+                <>
+                  <span>•</span>
+                  <span
+                    onClick={() => setIsTodoTreeOpen(true)}
+                    className="flex items-center gap-1 cursor-pointer hover:bg-white/20 px-1.5 py-0.5 rounded transition-colors"
+                    title="Open Todo Tree Inspector"
+                  >
+                    <CheckSquare className="w-3.5 h-3.5 text-[#34d399]" />
+                    <span>{allTodos.length} Tasks</span>
+                  </span>
+                </>
               )}
-
-              {/* TAB 3: WASM PACKAGES */}
-              {activeBottomTab === 'packages' && (
-                <div className="flex-1 p-4 font-body-sm overflow-y-auto space-y-4">
-                  <div className="flex items-center justify-between border-b border-[#424754]/20 pb-3">
-                    <div>
-                      <h4 className="font-headline-sm text-[#dae2fd]">Pyodide WebAssembly Engine</h4>
-                      <p className="text-[#c2c6d6]">
-                        Status: <strong className="text-[#4edea3]">{pyodideStatus.toUpperCase()}</strong>
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => loadPyodideEngine()}
-                      className="bg-[#171f33] border border-[#424754]/40 text-[#adc6ff] px-3 py-1.5 rounded font-code-sm hover:bg-[#222a3d] cursor-pointer"
-                    >
-                      Preload Engine
-                    </button>
-                  </div>
-
-                  <div>
-                    <h5 className="font-label-caps text-[#adc6ff] uppercase mb-2">Available Package Libraries</h5>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                      {['numpy', 'pandas', 'matplotlib', 'scipy', 'sympy', 'micropython', 'requests'].map((pkg) => (
-                        <div
-                          key={pkg}
-                          className="p-2 bg-[#131b2e] border border-[#424754]/20 rounded flex items-center justify-between"
-                        >
-                          <span className="font-code-sm text-[#dae2fd]">{pkg}</span>
-                          <button
-                            onClick={() => {
-                              setActiveBottomTab('terminal');
-                              setTerminalInputText(`pip install ${pkg}`);
-                            }}
-                            className="text-[#4edea3] hover:underline font-code-sm cursor-pointer"
-                          >
-                            Install
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+              {codeMetrics && isExtensionActive(extensions, 'ext_code_metrics') && (
+                <>
+                  <span>•</span>
+                  <span
+                    className="flex items-center gap-1 opacity-90 cursor-default"
+                    title={`Code: ${codeMetrics.codeLines}, Comments: ${codeMetrics.commentLines}, Est. read: ${codeMetrics.readingTimeSec}s`}
+                  >
+                    <Activity className="w-3.5 h-3.5 text-[#93c5fd]" />
+                    <span>
+                      {codeMetrics.totalLines}L ({codeMetrics.complexityLabel})
+                    </span>
+                  </span>
+                </>
               )}
             </div>
-          </div>
+
+            <div className="flex items-center gap-3 shrink-0">
+              {settings.vimMode && (
+                <span className="bg-amber-500 text-black px-1.5 py-0.2 rounded text-[10px] font-bold">
+                  [VIM]
+                </span>
+              )}
+              {settings.soundEffects && (
+                <span className="text-[10px] opacity-80" title="Mechanical Audio Active">
+                  🔊 {settings.soundType}
+                </span>
+              )}
+              <span
+                onClick={handleFormatDocument}
+                className="cursor-pointer hover:underline flex items-center gap-1"
+                title="Click to format document with Black or Prettier"
+              >
+                <Sparkles className="w-3 h-3" />
+                <span>{activeFile.language === 'python' ? 'Black' : 'Prettier'}</span>
+              </span>
+              <span>•</span>
+              <span>
+                Ln {cursorPos.line}, Col {cursorPos.col}
+              </span>
+              <span>Spaces: {settings.tabSize}</span>
+              <span>{settings.wordWrap === 'on' ? 'Wrap' : 'NoWrap'}</span>
+              <span>{activeFile.language.toUpperCase()}</span>
+            </div>
+          </footer>
         </div>
       </div>
+
+      {/* Global Modals & Popovers */}
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        actions={paletteActions}
+        files={files}
+        onSelectFile={(id) => setActiveTabId(id)}
+      />
+
+      <TodoTreeModal
+        isOpen={isTodoTreeOpen}
+        onClose={() => setIsTodoTreeOpen(false)}
+        todos={allTodos}
+        onSelectTodo={handleSelectTodo}
+      />
+
+      <RegexTesterModal
+        isOpen={isRegexTesterOpen}
+        onClose={() => setIsRegexTesterOpen(false)}
+      />
+
+      <JsonConverterModal
+        isOpen={isJsonConverterOpen}
+        onClose={() => setIsJsonConverterOpen(false)}
+        initialJson={activeFile.language === 'json' ? activeFile.content : undefined}
+        onInsertCode={(code, lang) => {
+          handleInsertSnippet('\n' + code + '\n');
+          appendLog('success', `Inserted generated ${lang} code.`);
+        }}
+      />
+
+      <ColorPaletteModal
+        isOpen={isColorPaletteOpen}
+        onClose={() => setIsColorPaletteOpen(false)}
+        onInsertColor={(c) => {
+          handleInsertSnippet(c);
+          appendLog('success', `Inserted color code "${c}".`);
+        }}
+      />
+
+      <DocsModal isOpen={isDocsOpen} onClose={() => setIsDocsOpen(false)} />
+
+      <PlotModal plot={activePlot} onClose={() => setActivePlot(null)} />
+
+      <GuiWindowModal guiWindow={guiWindow} onClose={() => setGuiWindow(null)} />
+
+      <LegalModal
+        isOpen={legalModalTab !== null}
+        initialTab={legalModalTab || 'terms'}
+        onClose={() => setLegalModalTab(null)}
+      />
+
+      <DiffViewerModal
+        file={diffFile}
+        isOpen={diffFile !== null}
+        onClose={() => setDiffFile(null)}
+      />
     </div>
   );
 };

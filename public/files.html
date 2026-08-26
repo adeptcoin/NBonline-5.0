@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NBonline Files &amp; Workspace Directory</title>
+  <link rel="icon" href="icons/nb-icon-192.png" type="image/png">
+  <meta name="description" content="Universal IndexedDB Directory and File Manager for NBonline 3.0 and Monaco IDE">
+  <script>
+    // Seamless routing into the SPA /files router with full IndexedDB storage
+    if (window.location.pathname.endsWith('files.html')) {
+      window.location.replace('/files');
+    }
+  </script>
+</head>
+<body style="background: #06140d; color: #ECFDF5; font-family: system-ui, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0;">
+  <div style="text-align: center; padding: 20px;">
+    <h2 style="color: #00E676; margin-bottom: 8px;">NBonline Files Directory</h2>
+    <p style="color: rgba(236,253,245,0.7); font-size: 14px;">Loading universal IndexedDB workspace...</p>
+    <a href="/files" style="display: inline-block; margin-top: 16px; background: #00E676; color: #06140d; padding: 8px 16px; border-radius: 8px; font-weight: bold; text-decoration: none;">Launch Files Manager</a>
+  </div>
+</body>
+</html>

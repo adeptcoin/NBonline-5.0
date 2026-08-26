@@ -1,0 +1,70 @@
+{
+  "name": "NBonline - Python Notebooks in Browser",
+  "short_name": "NBonline",
+  "description": "Run Python notebooks in your browser with Pyodide",
+  "start_url": "/notebook",
+  "display": "standalone",
+  "background_color": "#0f1724",
+  "theme_color": "#7c5cff",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/nb-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/nb-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "categories": [
+    "education",
+    "productivity",
+    "developer"
+  ],
+  "shortcuts": [
+    {
+      "name": "New Notebook",
+      "short_name": "Notebook",
+      "description": "Create a new Python notebook",
+      "url": "/notebook",
+      "icons": [
+        {
+          "src": "/icons/nb-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Monaco IDE",
+      "short_name": "IDE",
+      "description": "Full-featured VS Code-style IDE",
+      "url": "/editor",
+      "icons": [
+        {
+          "src": "/icons/nb-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Version Hub",
+      "short_name": "Hub",
+      "description": "Browse and launch all versions",
+      "url": "/hub",
+      "icons": [
+        {
+          "src": "/icons/nb-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

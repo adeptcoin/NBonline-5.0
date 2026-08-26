@@ -1,28 +1,139 @@
-import React, { useState } from 'react';
-import { NavigationProps } from '../types';
+import React, { useState, useEffect } from 'react';
+import {
+  Terminal,
+  Check,
+  Code2,
+  X,
+  RotateCcw,
+  ChevronDown,
+  Copy,
+  Cpu,
+  ArrowLeft,
+  BookOpen,
+  Sliders,
+  Type,
+  Eye,
+  Hash,
+} from 'lucide-react';
+import { NavigationProps, IDESettings } from '../types';
+import { dbLoadSettings, dbSaveSettings, DEFAULT_SETTINGS, dbGetLastOpenedFile } from '../lib/db';
+import {
+  NotebookCustomSettings,
+  DEFAULT_NOTEBOOK_SETTINGS,
+} from './NotebookSettingsModal';
+import { MarkdownRenderer } from './MarkdownRenderer';
 
-export const SettingsScreen: React.FC<NavigationProps> = ({ onNavigate }) => {
-  const [activeTab, setActiveTab] = useState<'editor' | 'terminal' | 'system'>('editor');
-  const [theme, setTheme] = useState('nb-dark');
-  const [fontFamily, setFontFamily] = useState("'JetBrains Mono', 'Fira Code', monospace");
-  const [fontSize, setFontSize] = useState(14);
-  const [lineNumbers, setLineNumbers] = useState(true);
-  const [wordWrap, setWordWrap] = useState('off');
+export const SettingsScreen: React.FC<NavigationProps> = ({ onNavigate, initialParams }) => {
+  const [activeTab, setActiveTab] = useState<'notebook' | 'editor' | 'terminal' | 'system'>(
+    (initialParams?.tab as any) || 'notebook'
+  );
+  const [settings, setSettings] = useState<IDESettings>(DEFAULT_SETTINGS);
+  const [notebookSettings, setNotebookSettings] = useState<NotebookCustomSettings>(() => {
+    try {
+      const saved = localStorage.getItem('nbonline_notebook_settings_v3');
+      if (saved) return { ...DEFAULT_NOTEBOOK_SETTINGS, ...JSON.parse(saved) };
+    } catch (e) {
+      console.error(e);
+    }
+    return DEFAULT_NOTEBOOK_SETTINGS;
+  });
+  const [saveStatus, setSaveStatus] = useState(false);
+
+  useEffect(() => {
+    dbLoadSettings().then((s) => {
+      setSettings(s);
+    });
+  }, []);
+
+  const handleSettingChange = <K extends keyof IDESettings>(key: K, value: IDESettings[K]) => {
+    const updated = { ...settings, [key]: value };
+    setSettings(updated);
+    dbSaveSettings(updated);
+    setSaveStatus(true);
+    setTimeout(() => setSaveStatus(false), 2000);
+  };
+
+  const handleNotebookSettingChange = <K extends keyof NotebookCustomSettings>(
+    key: K,
+    value: NotebookCustomSettings[K]
+  ) => {
+    const updated = { ...notebookSettings, [key]: value };
+    setNotebookSettings(updated);
+    try {
+      localStorage.setItem('nbonline_notebook_settings_v3', JSON.stringify(updated));
+    } catch (e) {
+      console.error(e);
+    }
+    setSaveStatus(true);
+    setTimeout(() => setSaveStatus(false), 2000);
+  };
+
+  const handleResetDefaults = () => {
+    if (confirm('Reset all settings to defaults?')) {
+      setSettings(DEFAULT_SETTINGS);
+      dbSaveSettings(DEFAULT_SETTINGS);
+      setNotebookSettings(DEFAULT_NOTEBOOK_SETTINGS);
+      localStorage.setItem('nbonline_notebook_settings_v3', JSON.stringify(DEFAULT_NOTEBOOK_SETTINGS));
+      setSaveStatus(true);
+      setTimeout(() => setSaveStatus(false), 2000);
+    }
+  };
+
+  const H1_COLOR_OPTIONS: { name: string; value: NotebookCustomSettings['h1Color']; preview: string }[] = [
+    { name: 'Sky Blue (Default)', value: 'sky', preview: 'bg-sky-400' },
+    { name: 'Royal Blue', value: 'blue', preview: 'bg-blue-400' },
+    { name: 'Emerald Green', value: 'emerald', preview: 'bg-emerald-400' },
+    { name: 'Cyan Neon', value: 'cyan', preview: 'bg-cyan-400' },
+    { name: 'Amber Gold', value: 'amber', preview: 'bg-amber-400' },
+    { name: 'Violet Purple', value: 'purple', preview: 'bg-purple-400' },
+  ];
 
   return (
-    <div className="bg-[#0b1326] text-[#dae2fd] h-screen w-full overflow-hidden flex flex-col font-body-md antialiased">
+    <div className="bg-[#070d19] text-slate-100 min-h-screen w-full flex flex-col antialiased select-none">
       {/* Top Header */}
-      <header className="h-12 w-full bg-[#060e20] border-b border-[#424754]/30 flex items-center justify-between px-6 shrink-0 z-50">
-        <div className="flex items-center gap-4">
-          <span className="font-headline-sm text-headline-sm text-[#adc6ff]">NBonline</span>
+      <header className="h-14 w-full bg-[#09111c]/90 border-b border-slate-800 backdrop-blur-md flex items-center justify-between px-4 sm:px-6 shrink-0 sticky top-0 z-50">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={async () => {
+              const fileId = initialParams?.file || (await dbGetLastOpenedFile());
+              onNavigate('notebook', 'push_back', fileId ? { file: fileId } : undefined);
+            }}
+            className="px-3 py-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-blue-300 hover:text-white transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer shadow-[0_0_10px_rgba(59,130,246,0.15)]"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Notebook 3.0</span>
+          </button>
+
+          <div className="h-4 w-px bg-slate-800 hidden sm:block" />
+
+          <div className="flex items-center gap-2">
+            <Sliders className="w-4 h-4 text-blue-400" />
+            <h1 className="text-sm font-bold text-white">NBonline Preferences &amp; Settings</h1>
+          </div>
+
+          {saveStatus && (
+            <span className="text-[11px] text-emerald-300 bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1">
+              <Check className="w-3 h-3 text-emerald-400" />
+              Saved
+            </span>
+          )}
         </div>
-        <div className="flex items-center gap-4">
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => onNavigate('ide', 'morph')}
+            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <Code2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Monaco IDE</span>
+          </button>
+
           <button
             onClick={() => onNavigate('landing', 'push_back')}
-            className="w-8 h-8 rounded hover:bg-[#2d3449] flex items-center justify-center text-[#c2c6d6] transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer"
             title="Close Settings"
           >
-            <span className="material-symbols-outlined text-[18px]">close</span>
+            <X className="w-4 h-4" />
           </button>
         </div>
       </header>
@@ -30,228 +141,409 @@ export const SettingsScreen: React.FC<NavigationProps> = ({ onNavigate }) => {
       {/* Main Workspace */}
       <main className="flex-1 flex overflow-hidden">
         {/* Sidebar Navigation */}
-        <aside className="w-64 bg-[#131b2e] border-r border-[#424754]/30 flex flex-col pt-6 shrink-0 z-10">
-          <div className="px-6 pb-4">
-            <h2 className="font-headline-sm text-headline-sm text-[#dae2fd]">Settings</h2>
+        <aside className="w-64 bg-[#09111c] border-r border-slate-800 flex flex-col pt-6 shrink-0 z-10 justify-between">
+          <div className="space-y-4">
+            <div className="px-5 pb-2">
+              <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                Configuration Categories
+              </h2>
+            </div>
+            <nav className="px-3 space-y-1.5">
+              <button
+                onClick={() => setActiveTab('notebook')}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-all cursor-pointer text-xs font-semibold ${
+                  activeTab === 'notebook'
+                    ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                }`}
+              >
+                <BookOpen className="w-4 h-4 text-blue-400" />
+                <span>Notebook 3.0 Settings</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('editor')}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-all cursor-pointer text-xs font-semibold ${
+                  activeTab === 'editor'
+                    ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                }`}
+              >
+                <Code2 className="w-4 h-4 text-emerald-400" />
+                <span>Monaco IDE Editor</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('terminal')}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-all cursor-pointer text-xs font-semibold ${
+                  activeTab === 'terminal'
+                    ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                }`}
+              >
+                <Terminal className="w-4 h-4 text-amber-400" />
+                <span>Terminal &amp; Auto-Minimize</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('system')}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-all cursor-pointer text-xs font-semibold ${
+                  activeTab === 'system'
+                    ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                }`}
+              >
+                <Cpu className="w-4 h-4 text-purple-400" />
+                <span>WASM &amp; Storage</span>
+              </button>
+            </nav>
           </div>
-          <nav className="flex-1 px-3 space-y-1 mt-2">
+
+          <div className="p-4 border-t border-slate-800">
             <button
-              onClick={() => setActiveTab('editor')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded text-left transition-colors cursor-pointer ${
-                activeTab === 'editor'
-                  ? 'bg-[#adc6ff]/10 text-[#adc6ff] font-bold border-l-2 border-[#adc6ff]'
-                  : 'hover:bg-[#2d3449] text-[#c2c6d6] hover:text-[#dae2fd]'
-              }`}
+              onClick={handleResetDefaults}
+              className="w-full bg-slate-800/80 hover:bg-red-500/20 hover:text-red-300 text-slate-400 text-xs py-2 px-3 rounded-xl border border-slate-700/60 transition-colors cursor-pointer flex items-center justify-center gap-2"
             >
-              <span className="material-symbols-outlined text-[20px]">code</span>
-              Editor
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset Defaults</span>
             </button>
-            <button
-              onClick={() => setActiveTab('terminal')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded text-left transition-colors cursor-pointer ${
-                activeTab === 'terminal'
-                  ? 'bg-[#adc6ff]/10 text-[#adc6ff] font-bold border-l-2 border-[#adc6ff]'
-                  : 'hover:bg-[#2d3449] text-[#c2c6d6] hover:text-[#dae2fd]'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[20px]">terminal</span>
-              Terminal
-            </button>
-            <button
-              onClick={() => setActiveTab('system')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded text-left transition-colors cursor-pointer ${
-                activeTab === 'system'
-                  ? 'bg-[#adc6ff]/10 text-[#adc6ff] font-bold border-l-2 border-[#adc6ff]'
-                  : 'hover:bg-[#2d3449] text-[#c2c6d6] hover:text-[#dae2fd]'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[20px]">settings_system_daydream</span>
-              System
-            </button>
-          </nav>
+          </div>
         </aside>
 
         {/* Settings Content Area */}
-        <section className="flex-1 overflow-y-auto custom-scrollbar bg-[#060e20] relative">
-          <div className="max-w-4xl mx-auto px-6 py-12 space-y-12">
-            {activeTab === 'editor' && (
-              <>
-                {/* Category Header */}
+        <section className="flex-1 overflow-y-auto custom-scrollbar bg-[#070d19] p-6 sm:p-10">
+          <div className="max-w-4xl mx-auto space-y-8">
+            {/* Notebook 3.0 Tab */}
+            {activeTab === 'notebook' && (
+              <div className="space-y-6">
                 <div>
-                  <h1 className="font-headline-md text-headline-md text-[#dae2fd] mb-2">
-                    Editor Settings
-                  </h1>
-                  <p className="font-body-md text-body-md text-[#c2c6d6]">
-                    Customize your coding environment.
+                  <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                    <BookOpen className="w-5 h-5 text-blue-400" />
+                    Notebook 3.0 Customizer
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Customize CodeMirror editor font scale, output sizes, Markdown base typography, and primary heading color themes.
                   </p>
                 </div>
 
-                {/* Appearance Block */}
-                <div className="space-y-6">
-                  <h3 className="font-label-caps text-label-caps text-[#adc6ff] uppercase tracking-wider">
-                    Appearance
-                  </h3>
-                  <div className="bg-[#171f33] border border-[#424754]/20 rounded-lg divide-y divide-[#424754]/20">
-                    {/* Theme Setting */}
-                    <div className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#2d3449]/30 transition-colors">
-                      <div className="max-w-[70%]">
-                        <h4 className="font-headline-sm text-headline-sm text-[#dae2fd]">Theme</h4>
-                        <p className="font-body-sm text-body-sm text-[#c2c6d6] mt-1">
-                          Select your preferred color theme for the editor workspace.
-                        </p>
-                      </div>
-                      <div className="relative min-w-[220px]">
-                        <select
-                          value={theme}
-                          onChange={(e) => setTheme(e.target.value)}
-                          className="w-full bg-[#222a3d] border border-[#424754]/40 rounded px-4 py-2 font-code-md text-[#dae2fd] focus:outline-none focus:border-[#adc6ff] focus:ring-1 focus:ring-[#adc6ff] appearance-none cursor-pointer"
-                        >
-                          <option value="nb-dark">NBonline Dark (Default)</option>
-                          <option value="one-dark">One Dark Pro</option>
-                          <option value="dracula">Dracula</option>
-                          <option value="github-dark">GitHub Dark</option>
-                        </select>
-                        <span className="material-symbols-outlined absolute right-3 top-2.5 text-[#c2c6d6] pointer-events-none">
-                          expand_more
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Font Scale Sliders */}
+                  <div className="p-5 rounded-2xl bg-[#09111c] border border-slate-800 space-y-4 shadow-sm">
+                    <h3 className="text-xs font-bold text-blue-300 uppercase tracking-wider flex items-center gap-1.5">
+                      <Type className="w-3.5 h-3.5" />
+                      <span>Typography &amp; Font Sizes</span>
+                    </h3>
+
+                    {/* Editor Font Size */}
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-xs">
+                        <span className="text-slate-300 font-medium">Code Editor Font Size</span>
+                        <span className="text-blue-400 font-mono font-bold">
+                          {notebookSettings.editorFontSize}px
                         </span>
                       </div>
+                      <input
+                        type="range"
+                        min="10"
+                        max="24"
+                        value={notebookSettings.editorFontSize}
+                        onChange={(e) =>
+                          handleNotebookSettingChange('editorFontSize', Number(e.target.value))
+                        }
+                        className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                      />
                     </div>
 
-                    {/* Font Family Setting */}
-                    <div className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#2d3449]/30 transition-colors">
-                      <div className="max-w-[70%]">
-                        <h4 className="font-headline-sm text-headline-sm text-[#dae2fd]">Font Family</h4>
-                        <p className="font-body-sm text-body-sm text-[#c2c6d6] mt-1">
-                          Controls the font family used in the editor.
-                        </p>
+                    {/* Output Font Size */}
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-xs">
+                        <span className="text-slate-300 font-medium">Cell Output Font Size</span>
+                        <span className="text-blue-400 font-mono font-bold">
+                          {notebookSettings.outputFontSize}px
+                        </span>
                       </div>
-                      <div className="min-w-[220px]">
-                        <input
-                          type="text"
-                          value={fontFamily}
-                          onChange={(e) => setFontFamily(e.target.value)}
-                          className="w-full bg-[#222a3d] border border-[#424754]/40 rounded px-4 py-2 font-code-sm text-[#dae2fd] focus:outline-none focus:border-[#adc6ff] focus:ring-1 focus:ring-[#adc6ff]"
-                        />
-                      </div>
+                      <input
+                        type="range"
+                        min="10"
+                        max="22"
+                        value={notebookSettings.outputFontSize}
+                        onChange={(e) =>
+                          handleNotebookSettingChange('outputFontSize', Number(e.target.value))
+                        }
+                        className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                      />
                     </div>
 
-                    {/* Font Size Setting */}
-                    <div className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#2d3449]/30 transition-colors">
-                      <div className="max-w-[70%]">
-                        <h4 className="font-headline-sm text-headline-sm text-[#dae2fd]">Font Size</h4>
-                        <p className="font-body-sm text-body-sm text-[#c2c6d6] mt-1">
-                          Controls the font size in pixels.
-                        </p>
+                    {/* Markdown Base Font Size */}
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-xs">
+                        <span className="text-slate-300 font-medium">Rendered Markdown Base Size</span>
+                        <span className="text-blue-400 font-mono font-bold">
+                          {notebookSettings.markdownFontSize}px
+                        </span>
                       </div>
-                      <div className="flex items-center gap-4 min-w-[220px]">
-                        <input
-                          type="range"
-                          min="10"
-                          max="30"
-                          value={fontSize}
-                          onChange={(e) => setFontSize(Number(e.target.value))}
-                          className="w-full h-1 bg-[#2d3449] rounded-lg appearance-none cursor-pointer accent-[#adc6ff]"
-                        />
-                        <span className="font-code-md text-[#dae2fd] w-8 text-right">{fontSize}</span>
-                      </div>
+                      <input
+                        type="range"
+                        min="12"
+                        max="24"
+                        value={notebookSettings.markdownFontSize}
+                        onChange={(e) =>
+                          handleNotebookSettingChange('markdownFontSize', Number(e.target.value))
+                        }
+                        className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Primary Heading Color Theme */}
+                  <div className="p-5 rounded-2xl bg-[#09111c] border border-slate-800 space-y-4 shadow-sm">
+                    <h3 className="text-xs font-bold text-blue-300 uppercase tracking-wider flex items-center gap-1.5">
+                      <Hash className="w-3.5 h-3.5" />
+                      <span>Level-1 Heading (#) Accent Color</span>
+                    </h3>
+
+                    <p className="text-[11px] text-slate-400">
+                      Select the highlight tone for all level 1 Markdown titles and headers across your notebook.
+                    </p>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      {H1_COLOR_OPTIONS.map((opt) => {
+                        const isSelected = notebookSettings.h1Color === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            onClick={() => handleNotebookSettingChange('h1Color', opt.value)}
+                            className={`p-2 rounded-xl border flex items-center gap-2 text-xs transition-all cursor-pointer ${
+                              isSelected
+                                ? 'bg-blue-500/20 border-blue-500 text-white shadow-sm'
+                                : 'bg-[#060c14] border-slate-800 text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            <span className={`w-3.5 h-3.5 rounded-full ${opt.preview} shrink-0`} />
+                            <span className="truncate">{opt.name.split(' ')[0]}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
 
-                {/* Formatting Block */}
-                <div className="space-y-6">
-                  <h3 className="font-label-caps text-label-caps text-[#adc6ff] uppercase tracking-wider">
-                    Formatting
+                {/* Editor Behavior & Switches */}
+                <div className="p-5 rounded-2xl bg-[#09111c] border border-slate-800 space-y-4 shadow-sm">
+                  <h3 className="text-xs font-bold text-blue-300 uppercase tracking-wider">
+                    Editor Behavior &amp; Automation
                   </h3>
-                  <div className="bg-[#171f33] border border-[#424754]/20 rounded-lg divide-y divide-[#424754]/20">
-                    {/* Line Numbers Toggle */}
-                    <div className="p-6 flex items-center justify-between hover:bg-[#2d3449]/30 transition-colors">
-                      <div className="max-w-[70%]">
-                        <h4 className="font-headline-sm text-headline-sm text-[#dae2fd]">
-                          Line Numbers
-                        </h4>
-                        <p className="font-body-sm text-body-sm text-[#c2c6d6] mt-1">
-                          Show line numbers in the editor gutter.
-                        </p>
-                      </div>
-                      <label className="relative inline-flex items-center cursor-pointer">
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-800">
+                    <div className="space-y-3">
+                      {/* Line Numbers */}
+                      <label className="flex items-center justify-between cursor-pointer">
+                        <div>
+                          <span className="text-xs font-bold text-white">Line Numbers in Code Cells</span>
+                          <p className="text-[11px] text-slate-400">Display gutter numbers in CodeMirror</p>
+                        </div>
                         <input
                           type="checkbox"
-                          checked={lineNumbers}
-                          onChange={(e) => setLineNumbers(e.target.checked)}
-                          className="sr-only peer"
+                          checked={notebookSettings.lineNumbers}
+                          onChange={(e) =>
+                            handleNotebookSettingChange('lineNumbers', e.target.checked)
+                          }
+                          className="w-4 h-4 rounded accent-blue-500 cursor-pointer"
                         />
-                        <div className="w-11 h-6 bg-[#2d3449] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[#dae2fd] after:border-[#424754] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#adc6ff]"></div>
+                      </label>
+
+                      {/* Word Wrap */}
+                      <label className="flex items-center justify-between cursor-pointer">
+                        <div>
+                          <span className="text-xs font-bold text-white">Soft Word Wrapping</span>
+                          <p className="text-[11px] text-slate-400">Wrap long lines to prevent horizontal scrolling</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={notebookSettings.wordWrap}
+                          onChange={(e) => handleNotebookSettingChange('wordWrap', e.target.checked)}
+                          className="w-4 h-4 rounded accent-blue-500 cursor-pointer"
+                        />
                       </label>
                     </div>
 
-                    {/* Word Wrap Setting */}
-                    <div className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#2d3449]/30 transition-colors">
-                      <div className="max-w-[70%]">
-                        <h4 className="font-headline-sm text-headline-sm text-[#dae2fd]">Word Wrap</h4>
-                        <p className="font-body-sm text-body-sm text-[#c2c6d6] mt-1">
-                          Controls how lines should wrap.
-                        </p>
-                      </div>
-                      <div className="relative min-w-[220px]">
-                        <select
-                          value={wordWrap}
-                          onChange={(e) => setWordWrap(e.target.value)}
-                          className="w-full bg-[#222a3d] border border-[#424754]/40 rounded px-4 py-2 font-code-md text-[#dae2fd] focus:outline-none focus:border-[#adc6ff] focus:ring-1 focus:ring-[#adc6ff] appearance-none cursor-pointer"
-                        >
-                          <option value="off">Off</option>
-                          <option value="on">On</option>
-                          <option value="wordWrapColumn">Word Wrap Column</option>
-                        </select>
-                        <span className="material-symbols-outlined absolute right-3 top-2.5 text-[#c2c6d6] pointer-events-none">
-                          expand_more
-                        </span>
-                      </div>
+                    <div className="space-y-3 sm:pl-4">
+                      {/* Auto Bracket */}
+                      <label className="flex items-center justify-between cursor-pointer">
+                        <div>
+                          <span className="text-xs font-bold text-white">Auto-Close Brackets</span>
+                          <p className="text-[11px] text-slate-400">Auto match (), [], {}, and quotation marks</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={notebookSettings.autoCloseBrackets}
+                          onChange={(e) =>
+                            handleNotebookSettingChange('autoCloseBrackets', e.target.checked)
+                          }
+                          className="w-4 h-4 rounded accent-blue-500 cursor-pointer"
+                        />
+                      </label>
+
+                      {/* Execution Badges */}
+                      <label className="flex items-center justify-between cursor-pointer">
+                        <div>
+                          <span className="text-xs font-bold text-white">Cell Execution Timer</span>
+                          <p className="text-[11px] text-slate-400">Show exact milliseconds elapsed</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={notebookSettings.showCellExecTime}
+                          onChange={(e) =>
+                            handleNotebookSettingChange('showCellExecTime', e.target.checked)
+                          }
+                          className="w-4 h-4 rounded accent-blue-500 cursor-pointer"
+                        />
+                      </label>
                     </div>
                   </div>
                 </div>
-              </>
-            )}
 
-            {activeTab === 'terminal' && (
-              <div>
-                <h1 className="font-headline-md text-headline-md text-[#dae2fd] mb-2">
-                  Terminal Settings
-                </h1>
-                <p className="font-body-md text-body-md text-[#c2c6d6] mb-6">
-                  Configure shell, cursor style, and integrated terminal environment.
-                </p>
-                <div className="bg-[#171f33] border border-[#424754]/20 rounded-lg p-6 space-y-4">
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <h4 className="font-headline-sm text-[#dae2fd]">Cursor Style</h4>
-                      <p className="font-body-sm text-[#c2c6d6]">Terminal cursor appearance</p>
-                    </div>
-                    <select className="bg-[#222a3d] border border-[#424754]/40 rounded px-4 py-2 font-code-sm text-[#dae2fd]">
-                      <option>Block</option>
-                      <option>Underline</option>
-                      <option>Line</option>
-                    </select>
+                {/* Live Preview */}
+                <div className="p-5 rounded-2xl bg-[#09111c] border border-slate-800 space-y-3 shadow-sm">
+                  <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                    Live Typography Preview
+                  </h3>
+                  <div className="p-4 rounded-xl bg-[#060c14] border border-slate-800/80">
+                    <MarkdownRenderer
+                      content={`# Sample Notebook 3.0 Title\nThis is a live preview of rendered Markdown at **${notebookSettings.markdownFontSize}px** with custom heading color.`}
+                      baseFontSize={notebookSettings.markdownFontSize}
+                      h1Color={notebookSettings.h1Color}
+                    />
                   </div>
                 </div>
               </div>
             )}
 
+            {/* Monaco Editor Tab */}
+            {activeTab === 'editor' && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                    <Code2 className="w-5 h-5 text-emerald-400" />
+                    Monaco IDE Workspace Settings
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Configure Monaco Editor appearance, themes, font sizes, and indentation rules.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-[#09111c] border border-slate-800 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h4 className="text-xs font-bold text-white">Monaco Theme</h4>
+                      <p className="text-[11px] text-slate-400">Color palette for code syntax</p>
+                    </div>
+                    <select
+                      value={settings.theme}
+                      onChange={(e) => handleSettingChange('theme', e.target.value as any)}
+                      className="bg-[#060c14] border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+                    >
+                      <option value="vs-dark">VS Dark</option>
+                      <option value="one-dark">One Dark Pro</option>
+                      <option value="dracula">Dracula</option>
+                      <option value="github-dark">GitHub Dark</option>
+                      <option value="monokai">Monokai</option>
+                    </select>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h4 className="text-xs font-bold text-white">Monaco Font Size</h4>
+                      <p className="text-[11px] text-slate-400">Adjust code text scale</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="range"
+                        min="11"
+                        max="26"
+                        value={settings.fontSize}
+                        onChange={(e) => handleSettingChange('fontSize', Number(e.target.value))}
+                        className="w-36 h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                      />
+                      <span className="text-xs font-mono font-bold text-blue-400 w-8 text-right">
+                        {settings.fontSize}px
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Terminal Tab */}
+            {activeTab === 'terminal' && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                    <Terminal className="w-5 h-5 text-amber-400" />
+                    Terminal &amp; Auto-Minimize
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Manage execution countdown timer and interactive console behaviors.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-[#09111c] border border-slate-800 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h4 className="text-xs font-bold text-white">Auto-Minimize Delay</h4>
+                      <p className="text-[11px] text-slate-400">Seconds before auto-collapsing terminal</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="range"
+                        min="1"
+                        max="15"
+                        value={settings.autoMinimizeDelay ?? 5}
+                        onChange={(e) =>
+                          handleSettingChange('autoMinimizeDelay', Number(e.target.value))
+                        }
+                        className="w-36 h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                      />
+                      <span className="text-xs font-mono font-bold text-blue-400 w-12 text-right">
+                        {settings.autoMinimizeDelay ?? 5} sec
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* System Tab */}
             {activeTab === 'system' && (
-              <div>
-                <h1 className="font-headline-md text-headline-md text-[#dae2fd] mb-2">
-                  System Settings
-                </h1>
-                <p className="font-body-md text-body-md text-[#c2c6d6] mb-6">
-                  Manage Pyodide WebAssembly runtime memory limits and storage persistence.
-                </p>
-                <div className="bg-[#171f33] border border-[#424754]/20 rounded-lg p-6 space-y-4">
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                    <Cpu className="w-5 h-5 text-purple-400" />
+                    WebAssembly Kernel &amp; Storage Status
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-1">
+                    System health, WASM linear memory heap, and client-side database.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-[#09111c] border border-slate-800 space-y-3">
+                  <div className="flex justify-between items-center border-b border-slate-800/80 pb-3">
+                    <div>
+                      <h4 className="text-xs font-bold text-white">Pyodide WASM Runtime</h4>
+                      <p className="text-[11px] text-slate-400">Python 3.11 engine in browser</p>
+                    </div>
+                    <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/30">
+                      1024 MB Heap Allocated
+                    </span>
+                  </div>
                   <div className="flex justify-between items-center">
                     <div>
-                      <h4 className="font-headline-sm text-[#dae2fd]">Memory Allocation</h4>
-                      <p className="font-body-sm text-[#c2c6d6]">WASM heap limit</p>
+                      <h4 className="text-xs font-bold text-white">IndexedDB Universal Storage</h4>
+                      <p className="text-[11px] text-slate-400">Persistent local workspace</p>
                     </div>
-                    <span className="font-code-md text-[#4edea3]">1024 MB</span>
+                    <span className="text-xs font-mono text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-lg border border-blue-500/30">
+                      Active (Read/Write)
+                    </span>
                   </div>
                 </div>
               </div>
