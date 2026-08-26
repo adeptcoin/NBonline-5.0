@@ -1,0 +1,90 @@
+class ServiceWorkerManager {
+  registration = null;
+  callbacks = {};
+  updateCheckInterval = null;
+  isOnline = typeof navigator !== "undefined" ? navigator.onLine : true;
+  init(callbacks = {}) {
+    this.callbacks = callbacks;
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
+      return;
+    }
+    window.addEventListener("online", () => {
+      this.isOnline = true;
+      this.callbacks.onOnlineStatusChange?.(true);
+      this.checkForUpdates();
+    });
+    window.addEventListener("offline", () => {
+      this.isOnline = false;
+      this.callbacks.onOnlineStatusChange?.(false);
+    });
+    window.addEventListener("load", () => {
+      this.registerSW();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        this.checkForUpdates();
+      }
+    });
+  }
+  async registerSW() {
+    try {
+      const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      this.registration = reg;
+      reg.addEventListener("updatefound", () => {
+        const newWorker = reg.installing;
+        if (!newWorker) return;
+        newWorker.addEventListener("statechange", () => {
+          if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+            this.callbacks.onUpdateAvailable?.(() => this.applyUpdate());
+          } else if (newWorker.state === "activated") {
+            this.callbacks.onInstalled?.();
+          }
+        });
+      });
+      if (reg.waiting) {
+        this.callbacks.onUpdateAvailable?.(() => this.applyUpdate());
+      }
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!refreshing) {
+          refreshing = true;
+          window.location.reload();
+        }
+      });
+      if (this.updateCheckInterval) clearInterval(this.updateCheckInterval);
+      this.updateCheckInterval = setInterval(() => {
+        this.checkForUpdates();
+      }, 5 * 60 * 1e3);
+      this.checkForUpdates();
+    } catch (error) {
+      console.warn("[SWManager] Service Worker registration failed:", error);
+    }
+  }
+  async checkForUpdates() {
+    if (!this.registration) return false;
+    try {
+      await this.registration.update();
+      if (this.registration.waiting) {
+        this.callbacks.onUpdateAvailable?.(() => this.applyUpdate());
+        return true;
+      }
+    } catch (e) {
+      console.debug("[SWManager] Update check error:", e);
+    }
+    return false;
+  }
+  applyUpdate() {
+    if (this.registration && this.registration.waiting) {
+      this.registration.waiting.postMessage({ type: "SKIP_WAITING" });
+    } else {
+      window.location.reload();
+    }
+  }
+  getIsOnline() {
+    return this.isOnline;
+  }
+}
+const swManager = new ServiceWorkerManager();
+export {
+  swManager
+};

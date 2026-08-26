@@ -1,0 +1,602 @@
+import { INITIAL_FILES } from "./defaultFiles";
+import { cellsToIpynbJson, ipynbJsonToCells } from "./ipynbConverter";
+const DB_NAME = "NBonlineDB";
+const DB_VERSION = 3;
+const REQUIRED_STORES = ["files", "folders", "settings", "notebooks", "terminal_history"];
+let dbPromise = null;
+function getDB(targetVersion) {
+  if (dbPromise && !targetVersion) return dbPromise;
+  const versionToUse = targetVersion || DB_VERSION;
+  dbPromise = new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, versionToUse);
+    request.onupgradeneeded = (event) => {
+      const db = event.target.result;
+      if (!db.objectStoreNames.contains("files")) {
+        const fileStore = db.createObjectStore("files", { keyPath: "id" });
+        fileStore.createIndex("name", "name", { unique: false });
+        fileStore.createIndex("folderId", "folderId", { unique: false });
+      }
+      if (!db.objectStoreNames.contains("folders")) {
+        const folderStore = db.createObjectStore("folders", { keyPath: "id" });
+        folderStore.createIndex("name", "name", { unique: false });
+      }
+      if (!db.objectStoreNames.contains("settings")) {
+        db.createObjectStore("settings", { keyPath: "key" });
+      }
+      if (!db.objectStoreNames.contains("notebooks")) {
+        const nbStore = db.createObjectStore("notebooks", { keyPath: "id" });
+        nbStore.createIndex("name", "name", { unique: false });
+        nbStore.createIndex("folderId", "folderId", { unique: false });
+      }
+      if (!db.objectStoreNames.contains("terminal_history")) {
+        db.createObjectStore("terminal_history", { keyPath: "id", autoIncrement: true });
+      }
+    };
+    request.onsuccess = (event) => {
+      const db = event.target.result;
+      db.onclose = () => {
+        dbPromise = null;
+      };
+      db.onerror = () => {
+        dbPromise = null;
+      };
+      const missingStore = REQUIRED_STORES.some((name) => !db.objectStoreNames.contains(name));
+      if (missingStore) {
+        const nextVersion = Math.max(db.version + 1, versionToUse + 1);
+        db.close();
+        dbPromise = null;
+        getDB(nextVersion).then(resolve).catch(reject);
+        return;
+      }
+      resolve(db);
+    };
+    request.onerror = (event) => {
+      dbPromise = null;
+      console.error("IndexedDB Error:", event.target.error);
+      reject(event.target.error);
+    };
+  });
+  return dbPromise;
+}
+const DEFAULT_SETTINGS = {
+  theme: "vs-dark",
+  fontSize: 14,
+  fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+  tabSize: 4,
+  minimap: true,
+  lineNumbers: "on",
+  wordWrap: "on",
+  autoSave: true,
+  formatOnSave: false,
+  autoCopyOutput: true,
+  autoMinimizeTerminal: true,
+  autoMinimizeDelay: 5
+};
+const INITIAL_FOLDERS = [
+  { id: "folder_src", name: "src", parentId: void 0, isOpen: true },
+  { id: "folder_data", name: "data", parentId: void 0, isOpen: true },
+  { id: "folder_docs", name: "docs", parentId: void 0, isOpen: false }
+];
+async function initIndexedDBWorkspace() {
+  try {
+    const db = await getDB();
+    const tx = db.transaction(["files", "folders"], "readonly");
+    const fileStore = tx.objectStore("files");
+    const folderStore = tx.objectStore("folders");
+    const fileCountReq = fileStore.count();
+    const fileCount = await new Promise((res) => {
+      fileCountReq.onsuccess = () => res(fileCountReq.result);
+    });
+    if (fileCount === 0) {
+      const writeTx = db.transaction(["files", "folders", "notebooks"], "readwrite");
+      const filesStoreWrite = writeTx.objectStore("files");
+      const foldersStoreWrite = writeTx.objectStore("folders");
+      const nbStoreWrite = writeTx.objectStore("notebooks");
+      INITIAL_FOLDERS.forEach((folder) => foldersStoreWrite.put(folder));
+      const filesToSeed = INITIAL_FILES.map((f) => {
+        let folderId = void 0;
+        if (f.name === "main.py" || f.name === "utils.py") {
+          folderId = "folder_src";
+        } else if (f.name === "config.json" || f.name === "data_plot.py") {
+          folderId = "folder_data";
+        } else if (f.name === "README.md") {
+          folderId = "folder_docs";
+        }
+        return {
+          ...f,
+          folderId,
+          updatedAt: Date.now(),
+          isModified: false
+        };
+      });
+      filesToSeed.forEach((f) => filesStoreWrite.put(f));
+      const defaultNbCells = [
+        {
+          id: "cell_seed_1",
+          type: "markdown",
+          content: "# NBonline Notebook 3.0\nInteractive Python 3.11 WebAssembly environment powered by Pyodide.\nRun code with **Shift+Enter** or use the toolbar."
+        },
+        {
+          id: "cell_seed_2",
+          type: "code",
+          content: 'import numpy as np\nimport matplotlib.pyplot as plt\n\n# Generate sample data\nx = np.linspace(0, 10, 100)\ny = np.sin(x) * np.exp(-x / 4)\n\nplt.figure(figsize=(8, 4))\nplt.plot(x, y, color="#00e676", linewidth=2.5, label="y = sin(x) * e^(-x/4)")\nplt.title("Damped Sine Wave", color="#ecfdf5", fontsize=14)\nplt.xlabel("X Axis", color="#34d399")\nplt.ylabel("Y Axis", color="#34d399")\nplt.grid(True, linestyle=":", alpha=0.3, color="#00e676")\nplt.legend()\nplt.show()',
+          executionCount: 1
+        }
+      ];
+      const initialIpynb = cellsToIpynbJson(defaultNbCells, "Demo_Data_Analysis");
+      const seedNbId = "nb_default_demo";
+      nbStoreWrite.put({
+        id: seedNbId,
+        name: "Demo_Data_Analysis.ipynb",
+        content: initialIpynb,
+        cells: defaultNbCells,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      });
+      filesStoreWrite.put({
+        id: seedNbId,
+        name: "Demo_Data_Analysis.ipynb",
+        language: "json",
+        content: initialIpynb,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        isModified: false
+      });
+      await new Promise((res, rej) => {
+        writeTx.oncomplete = () => res();
+        writeTx.onerror = () => rej(writeTx.error);
+      });
+      return { files: filesToSeed, folders: INITIAL_FOLDERS };
+    }
+    const filesReq = fileStore.getAll();
+    const foldersReq = folderStore.getAll();
+    const loadedFiles = await new Promise((res) => {
+      filesReq.onsuccess = () => res(filesReq.result);
+    });
+    const loadedFolders = await new Promise((res) => {
+      foldersReq.onsuccess = () => res(foldersReq.result);
+    });
+    return { files: loadedFiles, folders: loadedFolders };
+  } catch (err) {
+    console.error("Failed to load from IndexedDB, falling back to local files", err);
+    return { files: INITIAL_FILES, folders: INITIAL_FOLDERS };
+  }
+}
+async function dbSaveFile(file) {
+  try {
+    const db = await getDB();
+    const tx = db.transaction("files", "readwrite");
+    tx.objectStore("files").put({
+      ...file,
+      updatedAt: Date.now(),
+      isModified: false
+    });
+  } catch (e) {
+    console.error("dbSaveFile error", e);
+  }
+}
+async function dbDeleteFile(id) {
+  try {
+    const db = await getDB();
+    const tx = db.transaction("files", "readwrite");
+    tx.objectStore("files").delete(id);
+  } catch (e) {
+    console.error("dbDeleteFile error", e);
+  }
+}
+async function dbSaveFolder(folder) {
+  try {
+    const db = await getDB();
+    const tx = db.transaction("folders", "readwrite");
+    tx.objectStore("folders").put(folder);
+  } catch (e) {
+    console.error("dbSaveFolder error", e);
+  }
+}
+async function dbDeleteFolder(folderId) {
+  try {
+    const db = await getDB();
+    const tx = db.transaction(["folders", "files"], "readwrite");
+    tx.objectStore("folders").delete(folderId);
+    const fileStore = tx.objectStore("files");
+    const index = fileStore.index("folderId");
+    const req = index.getAllKeys(folderId);
+    req.onsuccess = () => {
+      const fileIds = req.result;
+      fileIds.forEach((fid) => fileStore.delete(fid));
+    };
+  } catch (e) {
+    console.error("dbDeleteFolder error", e);
+  }
+}
+async function dbSaveSettings(settings) {
+  try {
+    const db = await getDB();
+    const tx = db.transaction("settings", "readwrite");
+    tx.objectStore("settings").put({ key: "user_settings", value: settings });
+  } catch (e) {
+    console.error("dbSaveSettings error", e);
+  }
+}
+async function dbLoadSettings() {
+  try {
+    const db = await getDB();
+    const tx = db.transaction("settings", "readonly");
+    const req = tx.objectStore("settings").get("user_settings");
+    const result = await new Promise((res) => {
+      req.onsuccess = () => res(req.result);
+    });
+    if (result && result.value) {
+      return { ...DEFAULT_SETTINGS, ...result.value };
+    }
+  } catch (e) {
+    console.error("dbLoadSettings error", e);
+  }
+  return DEFAULT_SETTINGS;
+}
+async function dbSaveTerminalCommand(cmd) {
+  if (!cmd.trim()) return;
+  try {
+    const db = await getDB();
+    const tx = db.transaction("terminal_history", "readwrite");
+    tx.objectStore("terminal_history").add({ command: cmd, timestamp: Date.now() });
+  } catch (e) {
+    console.error("dbSaveTerminalCommand error", e);
+  }
+}
+async function dbExportWorkspaceJSON() {
+  const db = await getDB();
+  const tx = db.transaction(["files", "folders"], "readonly");
+  const filesReq = tx.objectStore("files").getAll();
+  const foldersReq = tx.objectStore("folders").getAll();
+  const files = await new Promise((res) => filesReq.onsuccess = () => res(filesReq.result));
+  const folders = await new Promise((res) => foldersReq.onsuccess = () => res(foldersReq.result));
+  return JSON.stringify({ version: "4.2", exportedAt: (/* @__PURE__ */ new Date()).toISOString(), files, folders }, null, 2);
+}
+async function dbSaveNotebook(notebook) {
+  const formattedName = notebook.name.endsWith(".ipynb") ? notebook.name : `${notebook.name}.ipynb`;
+  const ipynbJson = cellsToIpynbJson(notebook.cells, formattedName.replace(/\.ipynb$/, ""));
+  const now = Date.now();
+  const cleanNotebook = {
+    id: notebook.id,
+    name: formattedName,
+    folderId: notebook.folderId === "root" ? void 0 : notebook.folderId,
+    cells: notebook.cells || [],
+    metadata: notebook.metadata || { kernel: "python3_wasm", language: "python" },
+    content: ipynbJson,
+    updatedAt: now,
+    createdAt: notebook.createdAt || now
+  };
+  try {
+    localStorage.setItem(`nbonline_nb_${cleanNotebook.id}`, JSON.stringify(cleanNotebook));
+    const rawIndex = localStorage.getItem("nbonline_notebooks_index");
+    const indexMap = rawIndex ? JSON.parse(rawIndex) : {};
+    indexMap[cleanNotebook.id] = {
+      id: cleanNotebook.id,
+      name: cleanNotebook.name,
+      folderId: cleanNotebook.folderId,
+      updatedAt: cleanNotebook.updatedAt,
+      createdAt: cleanNotebook.createdAt
+    };
+    localStorage.setItem("nbonline_notebooks_index", JSON.stringify(indexMap));
+  } catch (lsErr) {
+    console.warn("localStorage backup warning:", lsErr);
+  }
+  try {
+    const db = await getDB();
+    const tx = db.transaction(["notebooks", "files"], "readwrite");
+    const nbStore = tx.objectStore("notebooks");
+    const fileStore = tx.objectStore("files");
+    nbStore.put(cleanNotebook);
+    fileStore.put({
+      id: cleanNotebook.id,
+      name: formattedName,
+      folderId: cleanNotebook.folderId,
+      language: "json",
+      content: ipynbJson,
+      createdAt: cleanNotebook.createdAt,
+      updatedAt: now,
+      isModified: false
+    });
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => {
+        console.warn("IndexedDB transaction error, fallback saved in localStorage");
+        resolve();
+      };
+      tx.onabort = () => {
+        console.warn("IndexedDB transaction aborted, fallback saved in localStorage");
+        resolve();
+      };
+    });
+  } catch (e) {
+    console.warn("IndexedDB primary save warning (localStorage preserved):", e);
+  }
+}
+async function dbGetAllNotebooks() {
+  const notebookMap = /* @__PURE__ */ new Map();
+  try {
+    const rawIndex = localStorage.getItem("nbonline_notebooks_index");
+    if (rawIndex) {
+      const indexMap = JSON.parse(rawIndex);
+      Object.keys(indexMap).forEach((nbId) => {
+        const item = indexMap[nbId];
+        const rawContent = localStorage.getItem(`nbonline_nb_${nbId}`);
+        if (rawContent) {
+          try {
+            const parsed = JSON.parse(rawContent);
+            notebookMap.set(nbId, {
+              ...parsed,
+              name: parsed.name?.endsWith(".ipynb") ? parsed.name : `${parsed.name}.ipynb`
+            });
+          } catch (_) {
+            notebookMap.set(nbId, item);
+          }
+        }
+      });
+    }
+  } catch (_) {
+  }
+  try {
+    const db = await getDB();
+    const tx = db.transaction(["notebooks", "files"], "readonly");
+    const req = tx.objectStore("notebooks").getAll();
+    const filesReq = tx.objectStore("files").getAll();
+    const [notebookResults, allFiles] = await Promise.all([
+      new Promise((res) => {
+        req.onsuccess = () => res(req.result || []);
+        req.onerror = () => res([]);
+      }),
+      new Promise((res) => {
+        filesReq.onsuccess = () => res(filesReq.result || []);
+        filesReq.onerror = () => res([]);
+      })
+    ]);
+    notebookResults.forEach((nb) => {
+      const formatted = {
+        ...nb,
+        name: nb.name?.endsWith(".ipynb") ? nb.name : `${nb.name}.ipynb`
+      };
+      notebookMap.set(nb.id, formatted);
+    });
+    allFiles.forEach((file) => {
+      if (file.name.endsWith(".ipynb") && !notebookMap.has(file.id)) {
+        const parsed = ipynbJsonToCells(file.content || "");
+        notebookMap.set(file.id, {
+          id: file.id,
+          name: file.name,
+          folderId: file.folderId,
+          cells: parsed.cells,
+          metadata: parsed.metadata,
+          createdAt: file.createdAt || Date.now(),
+          updatedAt: file.updatedAt || Date.now()
+        });
+      }
+    });
+  } catch (e) {
+    console.error("dbGetAllNotebooks error", e);
+  }
+  return Array.from(notebookMap.values());
+}
+async function dbGetNotebookById(id) {
+  try {
+    const db = await getDB();
+    const tx = db.transaction(["notebooks", "files"], "readonly");
+    const nbReq = tx.objectStore("notebooks").get(id);
+    const fileReq = tx.objectStore("files").get(id);
+    const nbResult = await new Promise((res) => {
+      nbReq.onsuccess = () => res(nbReq.result || null);
+      nbReq.onerror = () => res(null);
+    });
+    if (nbResult) {
+      if (!nbResult.cells || nbResult.cells.length === 0) {
+        if (nbResult.content) {
+          const parsed = ipynbJsonToCells(nbResult.content);
+          nbResult.cells = parsed.cells;
+        }
+      }
+      return {
+        ...nbResult,
+        name: nbResult.name?.endsWith(".ipynb") ? nbResult.name : `${nbResult.name}.ipynb`
+      };
+    }
+    const fileResult = await new Promise((res) => {
+      fileReq.onsuccess = () => res(fileReq.result || null);
+      fileReq.onerror = () => res(null);
+    });
+    if (fileResult && (fileResult.name.endsWith(".ipynb") || fileResult.content?.includes('"cells"'))) {
+      const parsed = ipynbJsonToCells(fileResult.content || "");
+      return {
+        id: fileResult.id,
+        name: fileResult.name.endsWith(".ipynb") ? fileResult.name : `${fileResult.name}.ipynb`,
+        folderId: fileResult.folderId,
+        cells: parsed.cells,
+        metadata: parsed.metadata,
+        createdAt: fileResult.createdAt || Date.now(),
+        updatedAt: fileResult.updatedAt || Date.now()
+      };
+    }
+  } catch (e) {
+    console.warn("dbGetNotebookById IndexedDB check failed, checking localStorage fallback:", e);
+  }
+  try {
+    const rawContent = localStorage.getItem(`nbonline_nb_${id}`);
+    if (rawContent) {
+      const parsed = JSON.parse(rawContent);
+      return {
+        ...parsed,
+        name: parsed.name?.endsWith(".ipynb") ? parsed.name : `${parsed.name}.ipynb`
+      };
+    }
+  } catch (_) {
+  }
+  return null;
+}
+async function dbDeleteNotebook(id) {
+  try {
+    localStorage.removeItem(`nbonline_nb_${id}`);
+    const rawIndex = localStorage.getItem("nbonline_notebooks_index");
+    if (rawIndex) {
+      const indexMap = JSON.parse(rawIndex);
+      delete indexMap[id];
+      localStorage.setItem("nbonline_notebooks_index", JSON.stringify(indexMap));
+    }
+  } catch (_) {
+  }
+  try {
+    const db = await getDB();
+    const tx = db.transaction(["notebooks", "files"], "readwrite");
+    tx.objectStore("notebooks").delete(id);
+    tx.objectStore("files").delete(id);
+    await new Promise((res) => {
+      tx.oncomplete = () => res();
+      tx.onerror = () => res();
+      tx.onabort = () => res();
+    });
+  } catch (e) {
+    console.error("dbDeleteNotebook error", e);
+  }
+}
+async function dbGetFileById(id) {
+  try {
+    const db = await getDB();
+    const tx = db.transaction("files", "readonly");
+    const req = tx.objectStore("files").get(id);
+    return await new Promise((res) => {
+      req.onsuccess = () => res(req.result || null);
+      req.onerror = () => res(null);
+    });
+  } catch (e) {
+    return null;
+  }
+}
+async function dbSaveLastOpenedFile(fileId) {
+  if (!fileId) {
+    try {
+      localStorage.removeItem("nbonline_last_opened_file");
+    } catch (_) {
+    }
+    try {
+      const db = await getDB();
+      const tx = db.transaction("settings", "readwrite");
+      tx.objectStore("settings").delete("last_opened_file");
+    } catch (_) {
+    }
+    return;
+  }
+  try {
+    localStorage.setItem("nbonline_last_opened_file", fileId);
+  } catch (_) {
+  }
+  try {
+    const db = await getDB();
+    const tx = db.transaction("settings", "readwrite");
+    tx.objectStore("settings").put({ key: "last_opened_file", value: fileId });
+  } catch (e) {
+    console.error("dbSaveLastOpenedFile error", e);
+  }
+}
+async function dbGetLastOpenedFile() {
+  let fileId = null;
+  try {
+    const db = await getDB();
+    const tx = db.transaction("settings", "readonly");
+    const req = tx.objectStore("settings").get("last_opened_file");
+    const result = await new Promise((res) => {
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => res(null);
+    });
+    if (result && result.value) {
+      fileId = result.value;
+    }
+  } catch (e) {
+    console.warn("dbGetLastOpenedFile warning", e);
+  }
+  if (!fileId) {
+    try {
+      fileId = localStorage.getItem("nbonline_last_opened_file");
+    } catch (_) {
+    }
+  }
+  return fileId || null;
+}
+async function dbSaveOpenFiles(fileIds) {
+  try {
+    localStorage.setItem("nbonline_open_files", JSON.stringify(fileIds));
+  } catch (_) {
+  }
+  try {
+    const db = await getDB();
+    const tx = db.transaction("settings", "readwrite");
+    tx.objectStore("settings").put({ key: "open_files", value: fileIds });
+  } catch (e) {
+    console.error("dbSaveOpenFiles error", e);
+  }
+}
+async function dbGetOpenFiles() {
+  try {
+    const db = await getDB();
+    const tx = db.transaction("settings", "readonly");
+    const req = tx.objectStore("settings").get("open_files");
+    const result = await new Promise((res) => {
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => res(null);
+    });
+    if (result && Array.isArray(result.value)) {
+      return result.value;
+    }
+  } catch (_) {
+  }
+  try {
+    const raw = localStorage.getItem("nbonline_open_files");
+    if (raw) return JSON.parse(raw);
+  } catch (_) {
+  }
+  return [];
+}
+async function dbCloseAllFiles() {
+  await dbSaveOpenFiles([]);
+  await dbSaveLastOpenedFile(null);
+}
+async function getStorageMetrics() {
+  if (navigator.storage && navigator.storage.estimate) {
+    try {
+      const estimate = await navigator.storage.estimate();
+      const used = estimate.usage || 0;
+      const quota = estimate.quota || 1024 * 1024 * 1024;
+      return {
+        usedBytes: used,
+        quotaBytes: quota,
+        percentage: Math.min(100, Math.round(used / quota * 100))
+      };
+    } catch (e) {
+      console.warn("Storage estimate failed", e);
+    }
+  }
+  return { usedBytes: 25e5, quotaBytes: 1e9, percentage: 1 };
+}
+export {
+  DEFAULT_SETTINGS,
+  INITIAL_FOLDERS,
+  dbCloseAllFiles,
+  dbDeleteFile,
+  dbDeleteFolder,
+  dbDeleteNotebook,
+  dbExportWorkspaceJSON,
+  dbGetAllNotebooks,
+  dbGetFileById,
+  dbGetLastOpenedFile,
+  dbGetNotebookById,
+  dbGetOpenFiles,
+  dbLoadSettings,
+  dbSaveFile,
+  dbSaveFolder,
+  dbSaveLastOpenedFile,
+  dbSaveNotebook,
+  dbSaveOpenFiles,
+  dbSaveSettings,
+  dbSaveTerminalCommand,
+  getDB,
+  getStorageMetrics,
+  initIndexedDBWorkspace
+};

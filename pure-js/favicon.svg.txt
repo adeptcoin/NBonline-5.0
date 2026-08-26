@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="nb-glow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00e676" />
+      <stop offset="100%" stop-color="#00b0ff" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#040911" />
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="url(#nb-glow)" stroke-opacity="0.3" stroke-width="1.5" />
+  
+  <!-- Minimalist Aesthetic NB Monogram -->
+  <path d="M16 46V18L30 46V18" stroke="#00e676" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M33 18H42C46.2 18 49 20.8 49 24.5C49 28.2 46.2 31 42 31H33" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M33 31H43.5C48 31 51 33.8 51 38.5C51 43.2 48 46 43.5 46H33" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  
+  <!-- Aesthetic Dot Accent -->
+  <circle cx="48" cy="18" r="2" fill="#00e676" />
+</svg>
