@@ -97,9 +97,9 @@ export interface RunPythonOptions {
   code: string;
   fileName?: string;
   files?: FileItem[];
-  onStdout: (text: string) => void;
-  onStderr: (text: string) => void;
-  onRequestInput: (promptText: string) => Promise<string>;
+  onStdout?: (text: string) => void;
+  onStderr?: (text: string) => void;
+  onRequestInput?: (promptText: string) => Promise<string>;
   onShowPlot?: (plotDataUrl: string) => void;
   onGuiUpdate?: (windowData: GuiWindow) => void;
   onFileCreatedOrUpdated?: (filename: string, content: string) => void;
@@ -143,18 +143,19 @@ export async function runPythonCode(options: RunPythonOptions): Promise<any> {
   // Set up stdout & stderr redirection
   pyodide.setStdout({
     batched: (str: string) => {
-      if (str) onStdout(str);
+      if (str && onStdout) onStdout(str);
     },
   });
 
   pyodide.setStderr({
     batched: (str: string) => {
-      if (str) onStderr(str);
+      if (str && onStderr) onStderr(str);
     },
   });
 
   // Attach JS global callbacks
   (window as any).__nbonline_input_handler = async (promptText: string) => {
+    if (!onRequestInput) return '';
     const result = await onRequestInput(promptText || '');
     return String(result !== undefined ? result : '');
   };

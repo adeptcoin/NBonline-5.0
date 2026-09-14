@@ -16,7 +16,11 @@ import { DataProfilerScreen } from './components/DataProfilerScreen';
 import { PresentationScreen } from './components/PresentationScreen';
 import { SnapshotHistoryScreen } from './components/SnapshotHistoryScreen';
 import { PipHubScreen } from './components/PipHubScreen';
+import { FaqScreen } from './components/FaqScreen';
+import { TerminalShellScreen } from './components/TerminalShellScreen';
+import { ChangelogScreen } from './components/ChangelogScreen';
 import { swManager } from './lib/swManager';
+import { aiBackgroundPreloader } from './lib/aiBackgroundPreloader';
 import { UpdateNotificationToast } from './components/UpdateNotificationToast';
 import { StorageConsentBanner } from './components/StorageConsentBanner';
 
@@ -48,10 +52,13 @@ export default function App() {
     if (cleanPath === '/presentation' || cleanPath === '/presentation.html' || cleanPath === '/slides') return 'presentation';
     if (cleanPath === '/history' || cleanPath === '/history.html' || cleanPath === '/snapshots') return 'history';
     if (cleanPath === '/pip' || cleanPath === '/pip.html' || cleanPath === '/packages') return 'pip';
+    if (cleanPath === '/faq' || cleanPath === '/faq.html' || cleanPath === '/faqs' || cleanPath === '/qa' || cleanPath === '/questions' || cleanPath === '/help' || cleanPath === '/chatbot') return 'faq';
     if (cleanPath === '/privacy-policy' || cleanPath === '/privacy-policy.html' || cleanPath === '/privacy') return 'privacy';
     if (cleanPath === '/termsofservice' || cleanPath === '/termsofservice.html' || cleanPath === '/terms' || cleanPath === '/terms-of-service') return 'terms';
     if (cleanPath === '/hub' || cleanPath === '/index-1.html' || cleanPath === '/versions') return 'hub';
     if (cleanPath === '/editor' || cleanPath === '/ide' || cleanPath === '/workspace') return 'ide';
+    if (cleanPath === '/terminal' || cleanPath === '/shell' || cleanPath === '/cli' || cleanPath === '/terminal.html') return 'terminal';
+    if (cleanPath === '/changelog' || cleanPath === '/whatsnew' || cleanPath === '/updates' || cleanPath === '/changelog.html' || cleanPath === '/v5.1') return 'changelog';
     if (cleanPath === '/loading') return 'loading';
     if (cleanPath === '/settings') return 'settings';
     if (cleanPath === '/labs') return 'labs';
@@ -86,6 +93,9 @@ export default function App() {
       case 'pip':
         base = '/pip';
         break;
+      case 'faq':
+        base = '/faq';
+        break;
       case 'privacy':
         base = '/privacy-policy';
         break;
@@ -97,6 +107,12 @@ export default function App() {
         break;
       case 'ide':
         base = '/editor';
+        break;
+      case 'terminal':
+        base = '/terminal';
+        break;
+      case 'changelog':
+        base = '/changelog';
         break;
       case 'loading':
         base = '/loading';
@@ -143,8 +159,11 @@ export default function App() {
   const [applyUpdateAction, setApplyUpdateAction] = useState<(() => void) | null>(null);
   const [offlineStatus, setOfflineStatus] = useState<'online' | 'offline' | null>(null);
 
-  // Initialize Service Worker with Auto-Update & Online Status
+  // Initialize Service Worker with Auto-Update & Online Status + Start Silent Background AI Preload
   useEffect(() => {
+    // Start non-blocking silent preload of AI engines
+    aiBackgroundPreloader.startSilentPreload();
+
     swManager.init({
       onUpdateAvailable: (applyReload) => {
         setApplyUpdateAction(() => applyReload);
@@ -261,6 +280,7 @@ export default function App() {
           {currentScreen === 'presentation' && <PresentationScreen onNavigate={handleNavigate} initialParams={screenParams} />}
           {currentScreen === 'history' && <SnapshotHistoryScreen onNavigate={handleNavigate} initialParams={screenParams} />}
           {currentScreen === 'pip' && <PipHubScreen onNavigate={handleNavigate} initialParams={screenParams} />}
+          {currentScreen === 'faq' && <FaqScreen onNavigate={handleNavigate} initialParams={screenParams} />}
           {currentScreen === 'privacy' && <PrivacyPolicyScreen onNavigate={handleNavigate} />}
           {currentScreen === 'terms' && <TermsOfServiceScreen onNavigate={handleNavigate} />}
           {currentScreen === 'hub' && <HubScreen onNavigate={handleNavigate} />}
@@ -268,6 +288,8 @@ export default function App() {
           {currentScreen === 'loading' && <LoadingScreen onNavigate={handleNavigate} initialParams={screenParams} />}
           {currentScreen === 'labs' && <LabsScreen onNavigate={handleNavigate} />}
           {currentScreen === 'ide' && <MonacoIDE onNavigate={handleNavigate} initialParams={screenParams} />}
+          {currentScreen === 'terminal' && <TerminalShellScreen onNavigate={handleNavigate} initialParams={screenParams} />}
+          {currentScreen === 'changelog' && <ChangelogScreen onNavigate={handleNavigate} />}
         </motion.div>
       </AnimatePresence>
 

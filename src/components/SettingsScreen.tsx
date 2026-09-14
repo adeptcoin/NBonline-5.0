@@ -14,6 +14,9 @@ import {
   Type,
   Eye,
   Hash,
+  Sparkles,
+  Trash2,
+  ShieldCheck,
 } from 'lucide-react';
 import { NavigationProps, IDESettings } from '../types';
 import { dbLoadSettings, dbSaveSettings, DEFAULT_SETTINGS, dbGetLastOpenedFile } from '../lib/db';
@@ -22,6 +25,12 @@ import {
   DEFAULT_NOTEBOOK_SETTINGS,
 } from './NotebookSettingsModal';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import {
+  getAiModelConsent,
+  setAiModelConsent,
+  deleteAllCachedModelWeights,
+  AiConsentStatus,
+} from '../lib/aiModelConsent';
 
 export const SettingsScreen: React.FC<NavigationProps> = ({ onNavigate, initialParams }) => {
   const [activeTab, setActiveTab] = useState<'notebook' | 'editor' | 'terminal' | 'system'>(
@@ -38,12 +47,30 @@ export const SettingsScreen: React.FC<NavigationProps> = ({ onNavigate, initialP
     return DEFAULT_NOTEBOOK_SETTINGS;
   });
   const [saveStatus, setSaveStatus] = useState(false);
+  const [aiConsentStatus, setAiConsentStatus] = useState<AiConsentStatus>('pending');
+  const [purgeNotice, setPurgeNotice] = useState<string | null>(null);
 
   useEffect(() => {
+    setAiConsentStatus(getAiModelConsent());
     dbLoadSettings().then((s) => {
       setSettings(s);
     });
   }, []);
+
+  const handleToggleConsent = async (grant: boolean) => {
+    const status = grant ? 'granted' : 'declined';
+    await setAiModelConsent(status);
+    setAiConsentStatus(status);
+    setSaveStatus(true);
+    setTimeout(() => setSaveStatus(false), 2000);
+  };
+
+  const handlePurgeWeights = async () => {
+    const res = await deleteAllCachedModelWeights();
+    setPurgeNotice(res.message);
+    setAiConsentStatus('declined');
+    setTimeout(() => setPurgeNotice(null), 4000);
+  };
 
   const handleSettingChange = <K extends keyof IDESettings>(key: K, value: IDESettings[K]) => {
     const updated = { ...settings, [key]: value };
@@ -120,6 +147,14 @@ export const SettingsScreen: React.FC<NavigationProps> = ({ onNavigate, initialP
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => onNavigate('faq', 'morph')}
+            className="px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-[#00e676] font-medium text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <Cpu className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">FAQ &amp; AI Bot</span>
+          </button>
+
           <button
             onClick={() => onNavigate('ide', 'morph')}
             className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
@@ -545,6 +580,76 @@ export const SettingsScreen: React.FC<NavigationProps> = ({ onNavigate, initialP
                       Active (Read/Write)
                     </span>
                   </div>
+                </div>
+
+                {/* AI Model Preload Consent & Offline Cache Storage */}
+                <div className="p-5 rounded-2xl bg-[#09111c] border border-slate-800 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <ShieldCheck className="w-5 h-5 text-indigo-400" />
+                      <div>
+                        <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+                          In-Browser AI Model Preload Consent &amp; Local Caches
+                        </h3>
+                        <p className="text-[11px] text-slate-400 mt-0.5">
+                          Control whether heavy local AI weights (Transformers.js &amp; WebGPU WebLLM) are preloaded or cached in browser storage.
+                        </p>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`text-xs font-bold px-2.5 py-1 rounded-full uppercase border ${
+                        aiConsentStatus === 'granted'
+                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                          : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                      }`}
+                    >
+                      {aiConsentStatus === 'granted' ? 'Consent Granted' : 'Consent Declined / Revoked'}
+                    </span>
+                  </div>
+
+                  <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleToggleConsent(true)}
+                        className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+                          aiConsentStatus === 'granted'
+                            ? 'bg-emerald-500 text-black shadow-[0_0_15px_rgba(16,185,129,0.3)]'
+                            : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+                        }`}
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Grant Consent &amp; Enable Preload</span>
+                      </button>
+
+                      <button
+                        onClick={() => handleToggleConsent(false)}
+                        className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+                          aiConsentStatus === 'declined'
+                            ? 'bg-rose-500 text-white shadow-[0_0_15px_rgba(244,63,94,0.3)]'
+                            : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                        }`}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        <span>Revoke Consent</span>
+                      </button>
+                    </div>
+
+                    <button
+                      onClick={handlePurgeWeights}
+                      className="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                      title="Permanently remove all cached ONNX and WebGPU model weights from CacheStorage and IndexedDB"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                      <span>Delete All Cached Model Weights</span>
+                    </button>
+                  </div>
+
+                  {purgeNotice && (
+                    <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 rounded-xl text-xs font-mono">
+                      {purgeNotice}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

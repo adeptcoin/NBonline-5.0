@@ -8,6 +8,11 @@ import {
   Database,
   Gamepad2,
   CheckCircle2,
+  HelpCircle,
+  Menu,
+  X,
+  Sparkles,
+  FileCode,
 } from 'lucide-react';
 import { NavigationProps, InfoModalType } from '../types';
 import { DocsModal } from './DocsModal';
@@ -23,6 +28,7 @@ export const LandingScreen: React.FC<NavigationProps> = ({ onNavigate }) => {
   });
   const [isDocsOpen, setIsDocsOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<InfoModalType | null>(null);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const toggleFolder = (folder: 'src' | 'data' | 'tests') => {
     setOpenFolders((prev) => ({ ...prev, [folder]: !prev[folder] }));
@@ -97,14 +103,21 @@ ORDER BY p.stars DESC;`,
 
       {/* Top Navigation Bar */}
       <nav className="w-full top-0 sticky bg-[#0b1326]/90 backdrop-blur-md border-b border-[#424754]/30 z-50">
-        <div className="flex justify-between items-center h-16 px-6 max-w-7xl mx-auto">
+        <div className="flex justify-between items-center h-16 px-4 md:px-6 max-w-7xl mx-auto">
           <div
             onClick={() => onNavigate('landing')}
             className="cursor-pointer hover:opacity-90 transition-opacity flex items-center gap-2"
           >
             <NBLogo size="md" />
           </div>
-          <div className="hidden md:flex gap-6 items-center">
+          <div className="hidden lg:flex gap-6 items-center">
+            <button
+              onClick={() => onNavigate('changelog', 'morph')}
+              className="text-indigo-300 font-semibold font-body-md hover:text-indigo-200 transition-colors duration-200 cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/30"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+              v5.1 What&apos;s New
+            </button>
             <button
               onClick={() => handleLaunchIDE('notebook')}
               className="text-[#c2c6d6] font-medium font-body-md hover:text-[#00e676] transition-colors duration-200 cursor-pointer flex items-center gap-1.5"
@@ -119,40 +132,90 @@ ORDER BY p.stars DESC;`,
               Files Manager
             </button>
             <button
+              onClick={() => onNavigate('terminal', 'morph')}
+              className="text-[#00ff66] font-mono font-bold text-xs bg-[#00ff66]/10 hover:bg-[#00ff66]/20 border border-[#00ff66]/30 px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 shadow-[0_0_10px_rgba(0,255,102,0.15)]"
+            >
+              <Terminal className="w-3.5 h-3.5 text-[#00ff66]" />
+              <span>Shell</span>
+            </button>
+            <button
               onClick={() => onNavigate('hub', 'morph')}
               className="text-[#c2c6d6] font-medium font-body-md hover:text-[#adc6ff] transition-colors duration-200 cursor-pointer"
             >
               Version Hub
             </button>
             <button
-              onClick={scrollToFeatures}
-              className="text-[#c2c6d6] font-medium font-body-md hover:text-[#adc6ff] transition-colors duration-200 cursor-pointer"
+              onClick={() => onNavigate('faq', 'morph')}
+              className="text-[#c2c6d6] font-medium font-body-md hover:text-[#00e676] transition-colors duration-200 cursor-pointer flex items-center gap-1"
             >
-              Features
-            </button>
-            <button
-              onClick={() => setIsDocsOpen(true)}
-              className="text-[#c2c6d6] font-medium font-body-md hover:text-[#adc6ff] transition-colors duration-200 cursor-pointer"
-            >
-              Documentation
-            </button>
-            <button
-              onClick={() => onNavigate('privacy', 'morph')}
-              className="text-[#c2c6d6] font-medium font-body-md hover:text-[#adc6ff] transition-colors duration-200 cursor-pointer"
-            >
-              Privacy Policy
+              <HelpCircle className="w-3.5 h-3.5 text-cyan-400" />
+              <span>FAQ</span>
             </button>
           </div>
-          <div>
+          <div className="flex items-center gap-2">
             <button
               onClick={() => handleLaunchIDE('ide')}
-              className="bg-[#adc6ff] text-[#002e6a] font-body-md px-4 py-2 rounded font-medium hover:bg-[#4d8eff] hover:text-[#00285d] transition-colors duration-200 cursor-pointer active:opacity-80 flex items-center gap-1.5 shadow-md"
+              className="bg-[#adc6ff] text-[#002e6a] font-body-md px-3.5 py-1.5 md:px-4 md:py-2 rounded font-medium hover:bg-[#4d8eff] hover:text-[#00285d] transition-colors duration-200 cursor-pointer active:opacity-80 flex items-center gap-1.5 shadow-md text-xs md:text-sm"
             >
               <Terminal className="w-4 h-4" />
-              Launch IDE
+              <span>Launch IDE</span>
+            </button>
+            <button
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 lg:hidden cursor-pointer"
+              aria-label="Toggle Menu"
+            >
+              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
+
+        {/* Mobile Navbar Overlay Drawer */}
+        {isMobileMenuOpen && (
+          <div className="lg:hidden bg-slate-950/95 border-b border-slate-800 px-4 py-4 space-y-3 font-medium text-sm backdrop-blur-xl">
+            <button
+              onClick={() => { setIsMobileMenuOpen(false); onNavigate('changelog', 'morph'); }}
+              className="w-full text-left py-2 px-3 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 flex items-center gap-2"
+            >
+              <Sparkles className="w-4 h-4 text-indigo-400" />
+              <span>v5.1 What&apos;s New (Changelog)</span>
+            </button>
+            <button
+              onClick={() => { setIsMobileMenuOpen(false); handleLaunchIDE('notebook'); }}
+              className="w-full text-left py-2 px-3 rounded-lg hover:bg-slate-900 text-slate-200 flex items-center gap-2"
+            >
+              <BookOpen className="w-4 h-4 text-emerald-400" />
+              <span>Notebook 5.0</span>
+            </button>
+            <button
+              onClick={() => { setIsMobileMenuOpen(false); handleLaunchIDE('files'); }}
+              className="w-full text-left py-2 px-3 rounded-lg hover:bg-slate-900 text-slate-200 flex items-center gap-2"
+            >
+              <FileCode className="w-4 h-4 text-sky-400" />
+              <span>Files Manager</span>
+            </button>
+            <button
+              onClick={() => { setIsMobileMenuOpen(false); onNavigate('terminal', 'morph'); }}
+              className="w-full text-left py-2 px-3 rounded-lg hover:bg-slate-900 text-emerald-400 flex items-center gap-2 font-mono text-xs"
+            >
+              <Terminal className="w-4 h-4" />
+              <span>Barebones Shell</span>
+            </button>
+            <button
+              onClick={() => { setIsMobileMenuOpen(false); onNavigate('faq', 'morph'); }}
+              className="w-full text-left py-2 px-3 rounded-lg hover:bg-slate-900 text-cyan-300 flex items-center gap-2"
+            >
+              <HelpCircle className="w-4 h-4" />
+              <span>FAQ &amp; Q&amp;A Bot</span>
+            </button>
+            <button
+              onClick={() => { setIsMobileMenuOpen(false); onNavigate('hub', 'morph'); }}
+              className="w-full text-left py-2 px-3 rounded-lg hover:bg-slate-900 text-slate-200"
+            >
+              Version Hub
+            </button>
+          </div>
+        )}
       </nav>
 
       {/* Main Content */}
@@ -349,6 +412,13 @@ ORDER BY p.stars DESC;`,
             </div>
           </div>
           <div className="flex flex-wrap gap-5 md:justify-end text-xs font-mono">
+            <button
+              onClick={() => onNavigate('faq', 'morph')}
+              className="text-[#00e676] hover:text-[#00e5ff] font-semibold transition-colors cursor-pointer flex items-center gap-1"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span>FAQ &amp; Q&amp;A Bot</span>
+            </button>
             <button
               onClick={() => onNavigate('privacy', 'morph')}
               className="text-[#c2c6d6] hover:text-[#adc6ff] transition-colors cursor-pointer"

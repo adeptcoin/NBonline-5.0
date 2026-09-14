@@ -1,0 +1,104 @@
+# ==============================================================================
+# NBONLINE OFFICIAL DICTIONARY & GLOSSARY OF TERMS (dictionary.txt)
+# Complete Vocabulary, Terminology, Meanings, Concepts, and Spelling Reference
+# NBonline Web Platform | Python 3.11 & PyTorch 2.5 in WebAssembly (WASM)
+# ==============================================================================
+
+[IDENTITY & PLATFORM ARCHITECTURE]
+NBonline: An independent, non-profit, closed-source online web platform and browser-native coding workspace. NBonline allows users to write, run, debug, and share interactive Jupyter Notebooks (.ipynb) and Monaco IDE projects online with zero cloud compute costs or local Python installations.
+Non-profit: Operating without commercial profit motives, offering 100% free browser-based computing.
+Closed-source: Proprietary web application source code maintained independently.
+PWA (Progressive Web App): Web application that can be installed on desktop and mobile devices, providing full offline execution via Service Worker caching.
+Service Worker: Background script that caches runtime assets, binaries, Pyodide WASM packages, and scripts for offline execution.
+IndexedDB: Persistent browser-side database storing user notebooks, workspace files, editor preferences, and SQLite databases.
+VFS (Virtual File System): In-memory and IndexedDB-backed virtual directory structure (/workspace, /home/pyodide) accessible to Python scripts in the browser.
+
+[WEBASSEMBLY & PYODIDE RUNTIME]
+WebAssembly (WASM): High-performance binary instruction format for modern browsers, allowing compiled code (C, C++, Rust, CPython) to run at near-native speed.
+Pyodide: Python 3.11 distribution compiled to WebAssembly, enabling CPython execution directly inside browser Web Workers.
+Web Worker: Isolated background browser thread preventing long-running Python calculations from freezing the main UI thread.
+Emscripten: Toolchain used to compile C/C++ libraries (like CPython and SQLite) into WebAssembly.
+MicroPip: Pyodide's lightweight package installer used to download and mount pure Python wheels directly from PyPI at runtime.
+Kernel: The Python 3.11 execution thread that maintains variable state, imports, and memory across notebook cells.
+Restart Kernel: Action clearing all active variables, modules, and memory buffers in the Pyodide Web Worker.
+Interrupt Execution: Action forcing the Pyodide worker to terminate current infinite loops or blocking code execution.
+
+[PYTORCH 2.5 & DEEP LEARNING VOCABULARY]
+PyTorch: Open-source machine learning framework providing tensor computation with strong GPU/CPU acceleration and deep neural networks.
+Tensor: Multi-dimensional array (0D scalar, 1D vector, 2D matrix, nD tensor) with GPU/CPU acceleration and autograd tracking.
+Autograd: PyTorch's automatic differentiation engine powering neural network gradient computation via backward() DAG traversal.
+ATen: C++ tensor library underlying PyTorch high-performance mathematical operations.
+C10: Core PyTorch abstraction library managing memory allocation, devices, and tensor metadata.
+torch.nn: Neural network module containing predefined layers (Linear, Conv2d, Transformer, LayerNorm, RMSNorm, Dropout).
+torch.optim: Optimization algorithm collection including AdamW, SGD, RMSprop, and Adagrad.
+torch.cuda: Submodule managing NVIDIA CUDA GPU devices and memory allocations.
+torch.amp: Automatic Mixed Precision package accelerating execution using fp16/bf16 precision autocast.
+torch.compile: PyTorch 2.0+ JIT compiler converting PyTorch code into optimized C++/CUDA kernels.
+SDPA (Scaled Dot-Product Attention): Efficient attention kernel implementation in PyTorch 2.5 for Transformer models.
+FlashAttention: Hardware-aware exact attention algorithm minimizing memory IO operations.
+RMSNorm (Root Mean Square Normalization): Fast normalization layer scaling activations by their root mean square.
+SwiGLU: Gated Linear Unit activation function combining Swish (SiLU) and GLU, widely used in modern LLMs.
+LayerNorm: Normalization technique across features in neural network activations.
+Loss Function: Objective metric measuring model prediction errors (e.g., CrossEntropyLoss, MSELoss, L1Loss).
+Backpropagation: Algorithm computing parameter gradients via chain rule calculation.
+
+[MACHINE LEARNING & SCIKIT-LEARN VOCABULARY]
+Scikit-Learn (sklearn): Machine learning library providing classification, regression, clustering, and dimensionality reduction tools.
+TF-IDF (Term Frequency-Inverse Document Frequency): Numerical statistic reflecting word importance in a document collection.
+CountVectorizer: Scikit-Learn feature extractor converting text documents into token count matrices.
+TfidfVectorizer: Feature extractor transforming raw text into normalized TF-IDF feature vectors.
+Cosine Similarity: Metric measuring cosine angle between two vectors, used to evaluate semantic text similarity.
+Supervised Learning: Training models on labeled target data (e.g., Random Forest, Logistic Regression, SVM).
+Unsupervised Learning: Finding hidden patterns in unlabeled data (e.g., K-Means, PCA, DBSCAN).
+Hyperparameter: Configuration setting defined before model training (e.g., learning_rate, n_estimators, C).
+Cross-Validation: Resampling procedure evaluating model generalization across data folds.
+
+[DATA SCIENCE, NUMPY, PANDAS & VISUALIZATION]
+NumPy: Fundamental package for scientific computing with n-dimensional arrays and vectorized operations.
+Ndarray: Homogeneous N-dimensional array object in NumPy.
+Pandas: High-performance data analysis library introducing DataFrame and Series data structures.
+DataFrame: Two-dimensional tabular data structure with labeled axes (rows and columns).
+Series: One-dimensional labeled array capable of holding any data type.
+Matplotlib: 2D plotting library generating vector and raster graphics inline underneath notebook cells.
+plt.show(): Command rendering figures and flushing plot buffer to inline canvas outputs.
+Seaborn: Statistical data visualization library built on top of Matplotlib.
+Polars: Lightning-fast DataFrame library written in Rust with lazy evaluation engines.
+SciPy: Scientific computing library for optimization, linear algebra, integration, and statistics.
+SymPy: Symbolic mathematics library for algebraic equations, calculus, and matrix math.
+
+[NOTEBOOK & MONACO IDE VOCABULARY]
+Jupyter Notebook (.ipynb): Open document format combining executable Python code cells, rich Markdown text, LaTeX math, and outputs.
+Code Cell: Interactive notebook block containing executable Python 3.11 code.
+Markdown Cell: Notebook block supporting formatted text, KaTeX math formulas, images, and tables.
+Execution Count ([In 1], [Out 1]): Sequential number tracking kernel execution history across cells.
+Monaco IDE: High-performance code editor powering VS Code and NBonline with syntax highlighting, soft tabs, and autocomplete.
+Soft Tabs: PEP8-compliant spacing replacing tab key presses with 4 literal spaces.
+Variable Inspector: Live dashboard displaying active memory variables, data types, shapes, and values.
+Data Profiler: Automated dataset analysis tool generating summary statistics, correlation matrices, and missing value reports.
+Snapshot History: Time-stamped versioning system allowing users to inspect diffs and rollback code changes.
+Slide Deck Presenter: Presentation mode converting Markdown headers and code cells into slide decks.
+
+[DESKTOP GUI SIMULATOR & SQL STUDIO]
+Tkinter Bridge: NBonline virtual desktop window system redirecting Python tkinter GUI calls (Tk, Label, Button, Entry, Canvas) to browser interactive windows.
+Pygame Canvas: HTML5 canvas rendering engine executing Pygame game loops and surface drawing inside browser tabs.
+Turtle Graphics: Interactive vector drawing library executing Python turtle commands in virtual desktop windows.
+SQL Studio: Built-in SQLite database IDE supporting interactive query execution, table inspection, and CSV export.
+%sql Magic: IPython magic command enabling inline SQL query execution directly within Python notebook cells.
+sqlite3: Python standard library module connecting to embedded SQLite relational databases.
+
+[AI ASSISTANT & GROUNDING VOCABULARY]
+AI Copilot: NBonline intelligent assistant suite providing code synthesis, error debugging, PEP257 docstrings, unit tests, and optimizations.
+Groq LLaMA-3.3 70B: Cloud AI model delivering ultra-fast text generation and deep reasoning capabilities.
+WebLLM: In-browser LLM engine powered by WebGPU execution without sending data to external servers.
+Transformers.js: Client-side machine learning library running Hugging Face models directly in browser JavaScript using SIMD WASM.
+Pyodide TF-IDF WASM: WebAssembly vector search engine querying local documentation and FAQ databases offline.
+Multi-Engine Grounding: System retrieving live web search results and IDE context to eliminate AI hallucinations.
+Debugging: Analyzing code, tracebacks, exception stacks, and outputs to identify, explain, and fix bugs.
+Auto-Fix: Automatic code repair feature fixing syntax errors, indentation defects, and runtime exceptions.
+
+[COMMON PYTHON & DEVELOPMENT SPELLINGS]
+asyncio, autograd, autocast, backpropagation, categorical, dataframe, docstring, emscripten, flashattention, groq, hyperparameter, indentationerror, ipynb, katex, matplotlib, micropip, monaco, ndarray, numpy, pandas, polars, pyodide, pygame, pytest, pytorch, rmsnorm, scikit-learn, scipy, seaborn, sqlite3, swiglu, sympy, tfidf, tkinter, torch, traceback, transformer, unittest, vectorization, webassembly, webgpu, webllm, webworker.
+
+# ==============================================================================
+# END OF DICTIONARY.TXT
+# ==============================================================================

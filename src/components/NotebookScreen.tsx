@@ -80,6 +80,7 @@ import { NotebookContextMenu } from './NotebookContextMenu';
 import { NotebookPipModal } from './NotebookPipModal';
 import { PresentationModal } from './PresentationModal';
 import { AiAssistantModal } from './AiAssistantModal';
+import { cleanCellCode } from '../lib/codeCleaner';
 import { DataProfilerModal } from './DataProfilerModal';
 import { SnapshotHistoryModal } from './SnapshotHistoryModal';
 import { MarkdownRenderer } from './MarkdownRenderer';
@@ -109,11 +110,11 @@ const DEFAULT_CELLS: NotebookCell[] = [
   {
     id: 'cell-md-1',
     type: 'markdown',
-    content: `# 🚀 NBonline Notebook 3.0
+    content: `# 🚀 NBonline Notebook 5.0
 Interactive Python 3.11 environment running in your browser via **Pyodide WebAssembly**.
 
 - ⚡ **Zero Setup**: Preloaded with NumPy and Matplotlib. Install any package via **PIP** or \`%pip install <pkg>\`.
-- 💾 **Universal Auto-Save**: Real-time IndexedDB synchronization across \`/files\` and Notebook 3.0.
+- 💾 **Universal Auto-Save**: Real-time IndexedDB synchronization across \`/files\` and Notebook 5.0.
 - 🖱️ **Right-Click Context Menu**: Right-click anywhere or on any cell for quick actions.
 `,
   },
@@ -196,7 +197,7 @@ export const NotebookScreen: React.FC<NavigationProps> = ({ onNavigate, initialP
   const [notebookId, setNotebookId] = useState<string>(
     initialParams?.file || `nb_${Date.now()}`
   );
-  const [notebookTitle, setNotebookTitle] = useState('Untitled_Notebook_3.0');
+  const [notebookTitle, setNotebookTitle] = useState('Untitled_Notebook_5.0');
   const [cells, setCells] = useState<NotebookCell[]>(DEFAULT_CELLS);
   const [activeCellId, setActiveCellId] = useState<string | null>(null);
   const [executionIndex, setExecutionIndex] = useState(3);
@@ -413,7 +414,7 @@ export const NotebookScreen: React.FC<NavigationProps> = ({ onNavigate, initialP
       } else {
         // Seed first notebook
         const seedId = `nb_${Date.now()}`;
-        const seedTitle = 'Untitled_Notebook_3.0';
+        const seedTitle = 'Untitled_Notebook_5.0';
         setNotebookId(seedId);
         setNotebookTitle(seedTitle);
         setCells(DEFAULT_CELLS);
@@ -502,12 +503,12 @@ export const NotebookScreen: React.FC<NavigationProps> = ({ onNavigate, initialP
       {
         id: `cell_md_${Date.now()}`,
         type: 'markdown',
-        content: `# ${newTitle}\nCreated in **NBonline Notebook 3.0**.\nRun code with **Shift+Enter** or use the context menu.`,
+        content: `# ${newTitle}\nCreated in **NBonline Notebook 5.0**.\nRun code with **Shift+Enter** or use the context menu.`,
       },
       {
         id: `cell_code_${Date.now() + 1}`,
         type: 'code',
-        content: `# Write Python code here\nimport numpy as np\n\nprint("Hello from NBonline Notebook 3.0!")`,
+        content: `# Write Python code here\nimport numpy as np\n\nprint("Hello from NBonline Notebook 5.0!")`,
       },
     ];
 
@@ -1625,7 +1626,7 @@ print(json.dumps(vars_list))
           <button
             onClick={() => onNavigate('settings', 'push', { tab: 'notebook', file: notebookId })}
             className="px-2.5 py-1.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/30 text-blue-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all shadow-[0_0_10px_rgba(59,130,246,0.15)]"
-            title="Notebook 3.0 Preferences (Ctrl+,)"
+            title="Notebook 5.0 Preferences (Ctrl+,)"
           >
             <Settings className="w-3.5 h-3.5 text-blue-400" />
             <span className="hidden sm:inline">Settings</span>
@@ -1678,7 +1679,12 @@ print(json.dumps(vars_list))
                 onInputSubmit={handleInputSubmit}
                 onSetActiveCellId={handleSetActiveCellId}
                 onContentChange={handleCellContentChange}
-                onRunCell={handleRunCell}
+                onRunCell={(id) => handleRunCell(id, false)}
+                onRunCellAndAdvance={(id) => handleRunCell(id, true)}
+                onRunCellAndInsertBelow={async (id) => {
+                  await handleRunCell(id, false);
+                  handleAddCell('code', id);
+                }}
                 onFormatCell={handleFormatCell}
                 onToggleCollapseCode={handleToggleCollapseCode}
                 onToggleCollapseOutput={handleToggleCollapseOutput}
@@ -1950,7 +1956,7 @@ print(json.dumps(vars_list))
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <LayoutTemplate className="w-5 h-5 text-[#00e676]" />
-                Notebook 3.0 Starter Templates
+                Notebook 5.0 Starter Templates
               </h3>
               <button onClick={() => setIsTemplatesModalOpen(false)} className="text-white/40 hover:text-white">
                 <X className="w-4 h-4" />
@@ -2145,8 +2151,9 @@ print(json.dumps(vars_list))
         cell={aiAssistantCell}
         onApplyCode={(newCode) => {
           if (aiAssistantCell) {
+            const cleaned = cleanCellCode(newCode);
             setCells((prev) =>
-              prev.map((c) => (c.id === aiAssistantCell.id ? { ...c, content: newCode } : c))
+              prev.map((c) => (c.id === aiAssistantCell.id ? { ...c, content: cleaned } : c))
             );
             isDirtyRef.current = true;
             setSaveStatus('dirty');

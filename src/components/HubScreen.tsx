@@ -33,7 +33,7 @@ interface HubVersion {
   description: string;
   url: string;
   isInternal?: boolean;
-  screenTarget?: 'notebook' | 'ide' | 'files';
+  screenTarget?: 'notebook' | 'ide' | 'files' | 'faq';
 }
 
 const VERSIONS_DATA: HubVersion[] = [
@@ -66,6 +66,16 @@ const VERSIONS_DATA: HubVersion[] = [
     url: '/files',
     isInternal: true,
     screenTarget: 'files',
+  },
+  {
+    id: 'v5-faq',
+    badge: '2000+ AI',
+    title: 'Knowledge Base, FAQs & Scikit-Learn Chatbot',
+    status: 'online',
+    description: 'Instant answers to all questions powered by in-browser Pyodide Scikit-Learn TF-IDF vectorizer trained on over 2,000+ technical keywords.',
+    url: '/faq',
+    isInternal: true,
+    screenTarget: 'faq',
   },
   {
     id: 'v4',

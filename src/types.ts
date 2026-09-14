@@ -13,7 +13,10 @@ export type ScreenId =
   | 'profiler'
   | 'presentation'
   | 'history'
-  | 'pip';
+  | 'pip'
+  | 'faq'
+  | 'terminal'
+  | 'changelog';
 
 export type TransitionType = 'push' | 'push_back' | 'slide_up' | 'morph';
 
@@ -79,6 +82,7 @@ export interface FileItem {
   createdAt?: number;
   updatedAt?: number;
   isModified?: boolean;
+  sizeBytes?: number;
 }
 
 export interface FolderItem {

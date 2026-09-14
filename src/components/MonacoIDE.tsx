@@ -70,6 +70,11 @@ import {
   Palette,
   Wand2,
   HardDrive,
+  ShieldAlert,
+  AlertCircle,
+  AlertTriangle,
+  FileImage,
+  Download,
 } from 'lucide-react';
 import { FileTypeIcon } from '../lib/icons';
 import { CommandPalette } from './CommandPalette';
@@ -91,6 +96,9 @@ import { TodoTreeModal } from './TodoTreeModal';
 import { RegexTesterModal } from './RegexTesterModal';
 import { JsonConverterModal } from './JsonConverterModal';
 import { ColorPaletteModal } from './ColorPaletteModal';
+import { ExportCodeModal } from './ExportCodeModal';
+import { ProblemsPanel } from './ProblemsPanel';
+import { runRealtimeLint, CodeDiagnostic } from '../lib/realtimeLinter';
 import {
   formatCodeWithExtensions,
   extractTodoItems,
@@ -146,8 +154,10 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
   const [isRegexTesterOpen, setIsRegexTesterOpen] = useState(false);
   const [isJsonConverterOpen, setIsJsonConverterOpen] = useState(false);
   const [isColorPaletteOpen, setIsColorPaletteOpen] = useState(false);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
-  const [activeBottomTab, setActiveBottomTab] = useState<'terminal' | 'preview' | 'markdown'>('terminal');
+  const [activeBottomTab, setActiveBottomTab] = useState<'terminal' | 'preview' | 'markdown' | 'problems'>('terminal');
+  const [diagnostics, setDiagnostics] = useState<CodeDiagnostic[]>([]);
 
   // Terminal & Shell State
   const [terminalLogs, setTerminalLogs] = useState<TerminalMessage[]>([
@@ -207,6 +217,7 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
   }, [activeFile.content, activeFile.language, extensions]);
 
   const editorRef = useRef<any>(null);
+  const monacoRef = useRef<any>(null);
   const terminalEndRef = useRef<HTMLDivElement>(null);
   const terminalInputRef = useRef<HTMLInputElement>(null);
 
@@ -315,6 +326,104 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeFile, files]);
+
+  // Real-time ESLint and Python Flake8 Linting Effect
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!activeFile) return;
+      const diags = runRealtimeLint(activeFile.content, activeFile.language);
+      setDiagnostics(diags);
+
+      if (editorRef.current && monacoRef.current) {
+        const monaco = monacoRef.current;
+        const model = editorRef.current.getModel();
+        if (model) {
+          const markers = diags.map((d) => ({
+            startLineNumber: d.line,
+            startColumn: d.column,
+            endLineNumber: d.endLine,
+            endColumn: d.endColumn,
+            message: `[${d.source.toUpperCase()}: ${d.ruleId}] ${d.message}`,
+            severity:
+              d.severity === 'error'
+                ? monaco.MarkerSeverity.Error
+                : d.severity === 'warning'
+                ? monaco.MarkerSeverity.Warning
+                : monaco.MarkerSeverity.Info,
+            source: d.source === 'eslint' ? 'ESLint' : 'Flake8',
+          }));
+          monaco.editor.setModelMarkers(model, 'eslint_flake8', markers);
+        }
+      }
+    }, 200);
+
+    return () => clearTimeout(timer);
+  }, [activeFile.content, activeFile.language, activeFile.id]);
+
+  const handleSelectDiagnostic = (line: number, column: number) => {
+    if (editorRef.current) {
+      const editor = editorRef.current;
+      editor.revealLineInCenter(line);
+      editor.setPosition({ lineNumber: line, column: column });
+      editor.focus();
+    }
+  };
+
+  const applyDiagnosticFix = (code: string, diag: CodeDiagnostic): string => {
+    const lines = code.split('\n');
+    const lineIdx = diag.line - 1;
+    if (lineIdx < 0 || lineIdx >= lines.length) return code;
+    let lineText = lines[lineIdx];
+
+    if (diag.ruleId === 'eqeqeq') {
+      lineText = lineText.replace(/==(?!=)/g, '===').replace(/!=(?!=)/g, '!==');
+    } else if (diag.ruleId === 'semi') {
+      if (!lineText.trim().endsWith(';')) {
+        lineText = lineText + ';';
+      }
+    } else if (diag.ruleId === 'W291') {
+      lineText = lineText.replace(/\s+$/, '');
+    } else if (diag.ruleId === 'E711') {
+      lineText = lineText
+        .replace(/==\s*None\b/g, 'is None')
+        .replace(/==\s*True\b/g, 'is True')
+        .replace(/==\s*False\b/g, 'is False');
+    } else if (diag.ruleId === 'E231') {
+      lineText = lineText.replace(/,([^\s\)\],#])/g, ', $1');
+    } else if (diag.ruleId === 'E225') {
+      lineText = lineText.replace(/([a-zA-Z0-9_])(=|\+|-|\*|\/|==|!=|<=|>=)([a-zA-Z0-9_])/g, '$1 $2 $3');
+    }
+
+    lines[lineIdx] = lineText;
+    return lines.join('\n');
+  };
+
+  const handleFixSingleDiagnostic = (diag: CodeDiagnostic) => {
+    const fixed = applyDiagnosticFix(activeFile.content, diag);
+    if (fixed !== activeFile.content) {
+      handleCodeChange(fixed);
+      appendLog('success', `✨ Applied quick fix for [${diag.source.toUpperCase()}: ${diag.ruleId}] at line ${diag.line}.`);
+    }
+  };
+
+  const handleFixAllDiagnostics = () => {
+    let currentCode = activeFile.content;
+    let fixCount = 0;
+    diagnostics.filter((d) => d.fixable).forEach((diag) => {
+      const fixed = applyDiagnosticFix(currentCode, diag);
+      if (fixed !== currentCode) {
+        currentCode = fixed;
+        fixCount++;
+      }
+    });
+
+    if (fixCount > 0) {
+      handleCodeChange(currentCode);
+      appendLog('success', `✨ Applied ${fixCount} quick fix(es) across ${activeFile.name}.`);
+    } else {
+      appendLog('system', 'No auto-fixable rules were found.');
+    }
+  };
 
   const appendLog = (type: TerminalMessage['type'], text: string) => {
     setTerminalLogs((prev) => [
@@ -555,6 +664,31 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
     link.click();
     document.body.removeChild(link);
     appendLog('success', 'Workspace exported as .ZIP archive.');
+  };
+
+  const handleImportWorkspace = async (jsonData: string) => {
+    try {
+      const parsed = JSON.parse(jsonData);
+      if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed.files)) {
+          setFiles(parsed.files);
+          if (Array.isArray(parsed.folders)) {
+            setFolders(parsed.folders);
+          }
+          if (parsed.files.length > 0) {
+            setActiveTabId(parsed.files[0].id);
+          }
+          for (const f of parsed.files) {
+            await dbSaveFile(f);
+          }
+          appendLog('success', `Imported workspace backup with ${parsed.files.length} file(s).`);
+          return;
+        }
+      }
+    } catch {
+      // Not JSON format
+    }
+    appendLog('error', 'Could not parse workspace JSON backup file.');
   };
 
   const handleUpdateSettings = (newSettings: Partial<IDESettings>) => {
@@ -881,6 +1015,7 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
 
   const handleEditorMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
+    monacoRef.current = monaco;
     defineCustomMonacoThemes(monaco);
 
     // Format Document command in Monaco
@@ -890,6 +1025,38 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
       keybindings: [monaco.KeyMod.Shift | monaco.KeyMod.Alt | monaco.KeyCode.KeyF],
       run: () => {
         handleFormatDocument();
+      },
+    });
+
+    // Run Linter action
+    editor.addAction({
+      id: 'custom-run-linter',
+      label: 'Run ESLint & Python Flake8 Quality Check',
+      run: () => {
+        const diags = runRealtimeLint(activeFile.content, activeFile.language);
+        setDiagnostics(diags);
+        setActiveBottomTab('problems');
+        setIsTerminalMinimized(false);
+        appendLog('success', `🔍 Executed ESLint & Flake8 analysis: ${diags.length} issues found.`);
+      },
+    });
+
+    // Fix All Linter Issues action
+    editor.addAction({
+      id: 'custom-fix-linter',
+      label: 'Fix All Fixable ESLint & Flake8 Issues',
+      run: () => {
+        handleFixAllDiagnostics();
+      },
+    });
+
+    // Export Code as PDF / PNG Image action
+    editor.addAction({
+      id: 'custom-export-code',
+      label: 'Export Code as Formatted PDF / PNG Image',
+      keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyE],
+      run: () => {
+        setIsExportModalOpen(true);
       },
     });
 
@@ -971,6 +1138,14 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
       icon: 'format_align_left',
       shortcut: 'Shift+Alt+F',
       action: handleFormatDocument,
+    },
+    {
+      id: 'export-code-image',
+      title: 'Export Code as Formatted PDF / PNG Image',
+      category: 'File',
+      icon: 'image',
+      shortcut: 'Ctrl+Shift+E',
+      action: () => setIsExportModalOpen(true),
     },
     {
       id: 'open-todo-tree',
@@ -1181,6 +1356,16 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
             <span>Files</span>
           </button>
 
+          {/* Export Code as PNG/PDF Button */}
+          <button
+            onClick={() => setIsExportModalOpen(true)}
+            className="px-2.5 py-1 rounded bg-[#38bdf8]/15 hover:bg-[#38bdf8]/25 border border-[#38bdf8]/30 text-[#38bdf8] font-medium text-[11px] flex items-center gap-1.5 cursor-pointer transition-all"
+            title="Export code snippet as high-quality PDF or PNG image (Ctrl+Shift+E)"
+          >
+            <FileImage className="w-3.5 h-3.5" />
+            <span>Export Code</span>
+          </button>
+
           {/* Notebook 3.0 Switcher */}
           <button
             onClick={() => onNavigate('notebook', 'morph')}
@@ -1208,6 +1393,15 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
               <Play className="w-3.5 h-3.5 fill-current" />
             )}
             <span>{isRunning ? 'Running...' : 'Run'}</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('changelog')}
+            className="px-2 py-1 text-[11px] font-semibold text-indigo-300 hover:text-indigo-200 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 rounded transition-colors flex items-center gap-1 cursor-pointer"
+            title="View What's New in v5.1"
+          >
+            <Sparkles className="w-3 h-3 text-indigo-400" />
+            <span className="hidden sm:inline">v5.1</span>
           </button>
 
           <button
@@ -1407,17 +1601,23 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
 
         {/* Collapsible / Expandable Sidebar Drawer Panel */}
         {isSidebarOpen && (
-          <aside
-            style={{
-              width:
-                sidebarTab === 'settings' && isSettingsExpanded
-                  ? '560px'
-                  : sidebarTab === 'sql' || sidebarTab === 'extensions'
-                  ? '340px'
-                  : '280px',
-            }}
-            className="bg-[#181818] border-r border-[#2b2b2b] flex flex-col shrink-0 transition-all duration-150 relative z-10"
-          >
+          <>
+            {/* Mobile Backdrop overlay */}
+            <div
+              className="fixed inset-0 bg-black/60 z-30 sm:hidden backdrop-blur-xs"
+              onClick={() => setIsSidebarOpen(false)}
+            />
+            <aside
+              style={{
+                width:
+                  sidebarTab === 'settings' && isSettingsExpanded
+                    ? '560px'
+                    : sidebarTab === 'sql' || sidebarTab === 'extensions'
+                    ? '340px'
+                    : '280px',
+              }}
+              className="bg-[#181818] border-r border-[#2b2b2b] flex flex-col shrink-0 transition-all duration-150 relative z-40 max-sm:fixed max-sm:inset-y-0 max-sm:left-12 max-sm:z-40 max-sm:shadow-2xl"
+            >
             {sidebarTab === 'files' && (
               <FileExplorer
                 files={files}
@@ -1433,13 +1633,10 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
                 onDuplicateFile={handleDuplicateFile}
                 onUploadFiles={handleUploadFiles}
                 onExportWorkspace={handleExportWorkspaceZip}
-                onImportWorkspace={(uploaded) => {
-                  if (Array.isArray(uploaded)) {
-                    handleUploadFiles(uploaded);
-                  }
-                }}
+                onImportWorkspace={handleImportWorkspace}
                 onOpenFilesManager={() => onNavigate('files', 'morph')}
                 onOpenNotebook={() => onNavigate('notebook', 'morph')}
+                onOpenTerminal={() => onNavigate('terminal', 'morph')}
               />
             )}
 
@@ -1491,7 +1688,8 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
               />
             )}
           </aside>
-        )}
+        </>
+      )}
 
         {/* Center & Lower Pane */}
         <div className="flex-1 flex flex-col min-w-0 bg-[#1e1e1e]">
@@ -1522,6 +1720,17 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
                 )}
               </div>
             ))}
+
+            <div className="ml-auto pr-2 flex items-center">
+              <button
+                onClick={() => setIsExportModalOpen(true)}
+                className="px-2 py-0.5 rounded text-[#888888] hover:text-white hover:bg-[#383838] transition-colors cursor-pointer text-[11px] font-mono flex items-center gap-1"
+                title="Export active code file as high-quality PDF or PNG image (Ctrl+Shift+E)"
+              >
+                <FileImage className="w-3.5 h-3.5 text-sky-400" />
+                <span className="hidden sm:inline">Export PDF/PNG</span>
+              </button>
+            </div>
           </div>
 
           {/* Monaco Editor Upper Canvas */}
@@ -1578,6 +1787,36 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
             {/* VS Code Bottom Panel Tabs */}
             <div className="h-8 bg-[#252526] border-b border-[#2b2b2b] flex items-center justify-between px-3 shrink-0 text-[11px] font-mono select-none">
               <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => {
+                    setActiveBottomTab('problems');
+                    setIsTerminalMinimized(false);
+                  }}
+                  className={`px-2.5 py-1 rounded flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    activeBottomTab === 'problems' && !isTerminalMinimized
+                      ? 'bg-[#1e1e1e] text-white font-semibold'
+                      : 'text-[#858585] hover:text-white'
+                  }`}
+                >
+                  <ShieldAlert className="w-3.5 h-3.5 text-sky-400" />
+                  <span>PROBLEMS</span>
+                  {diagnostics.length > 0 ? (
+                    <span
+                      className={`px-1.5 py-0.2 rounded-full text-[9px] font-bold ${
+                        diagnostics.some((d) => d.severity === 'error')
+                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                          : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                      }`}
+                    >
+                      {diagnostics.length}
+                    </span>
+                  ) : (
+                    <span className="px-1.5 py-0.2 bg-emerald-500/20 text-emerald-300 rounded-full text-[9px] font-bold">
+                      0
+                    </span>
+                  )}
+                </button>
+
                 <button
                   onClick={() => {
                     setActiveBottomTab('terminal');
@@ -1778,6 +2017,16 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
                   </div>
                 )}
 
+                {activeBottomTab === 'problems' && (
+                  <ProblemsPanel
+                    diagnostics={diagnostics}
+                    fileName={activeFile.name}
+                    onSelectDiagnostic={handleSelectDiagnostic}
+                    onFixAll={handleFixAllDiagnostics}
+                    onFixOne={handleFixSingleDiagnostic}
+                  />
+                )}
+
                 {activeBottomTab === 'markdown' && (
                   <div className="flex-1 flex flex-col overflow-hidden bg-[#0d1117] p-4 custom-scrollbar overflow-y-auto">
                     <div className="max-w-4xl mx-auto w-full">
@@ -1847,6 +2096,29 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
                   </span>
                 </>
               )}
+
+              <span>•</span>
+              <button
+                onClick={() => {
+                  setActiveBottomTab('problems');
+                  setIsTerminalMinimized(false);
+                }}
+                className="flex items-center gap-1.5 px-1.5 py-0.5 rounded hover:bg-white/20 transition-colors cursor-pointer text-white"
+                title="Click to open Problems Panel & Code Quality Diagnostics"
+              >
+                <ShieldAlert className="w-3.5 h-3.5 text-sky-200" />
+                {diagnostics.length > 0 ? (
+                  <span className="flex items-center gap-1 text-[10px] font-bold">
+                    <span className="text-rose-200">{diagnostics.filter((d) => d.severity === 'error').length} E</span>
+                    <span className="text-amber-200">{diagnostics.filter((d) => d.severity === 'warning').length} W</span>
+                  </span>
+                ) : (
+                  <span className="text-emerald-200 text-[10px] flex items-center gap-1 font-semibold">
+                    <Check className="w-3 h-3 text-emerald-200" />
+                    <span>ESLint/Flake8 Passed</span>
+                  </span>
+                )}
+              </button>
               {codeMetrics && isExtensionActive(extensions, 'ext_code_metrics') && (
                 <>
                   <span>•</span>
@@ -1950,6 +2222,14 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
         file={diffFile}
         isOpen={diffFile !== null}
         onClose={() => setDiffFile(null)}
+      />
+
+      <ExportCodeModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        code={activeFile.content}
+        fileName={activeFile.name}
+        language={activeFile.language}
       />
     </div>
   );

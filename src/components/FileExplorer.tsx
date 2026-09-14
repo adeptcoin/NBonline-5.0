@@ -17,6 +17,7 @@ import {
   FileCode,
   HardDrive,
   BookOpen,
+  Terminal,
 } from 'lucide-react';
 import { FileItem, FolderItem, SupportedLanguage } from '../types';
 import { FileTypeIcon } from '../lib/icons';
@@ -38,6 +39,7 @@ interface FileExplorerProps {
   onImportWorkspace: (jsonData: string) => void;
   onOpenFilesManager?: () => void;
   onOpenNotebook?: () => void;
+  onOpenTerminal?: () => void;
 }
 
 export const FileExplorer: React.FC<FileExplorerProps> = ({
@@ -57,6 +59,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
   onImportWorkspace,
   onOpenFilesManager,
   onOpenNotebook,
+  onOpenTerminal,
 }) => {
   const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({
     folder_src: true,
@@ -317,9 +320,18 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
             <button
               onClick={onOpenNotebook}
               className="p-1 rounded hover:bg-[#00e676]/20 text-emerald-400 transition-colors cursor-pointer"
-              title="Open Notebook 3.0 (/notebook)"
+              title="Open Notebook 5.0 (/notebook)"
             >
               <BookOpen className="w-4 h-4" />
+            </button>
+          )}
+          {onOpenTerminal && (
+            <button
+              onClick={onOpenTerminal}
+              className="p-1 rounded hover:bg-[#00ff66]/20 text-[#00ff66] transition-colors cursor-pointer"
+              title="Open Barebones Terminal Shell (/terminal)"
+            >
+              <Terminal className="w-4 h-4" />
             </button>
           )}
         </div>

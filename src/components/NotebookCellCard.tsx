@@ -5,7 +5,8 @@ import { python } from '@codemirror/lang-python';
 import { markdown } from '@codemirror/lang-markdown';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
-import { EditorView } from '@codemirror/view';
+import { EditorView, keymap } from '@codemirror/view';
+import { Prec } from '@codemirror/state';
 import { motion } from 'motion/react';
 import {
   Play,
@@ -58,6 +59,8 @@ interface NotebookCellCardProps {
   onSetActiveCellId: (id: string | null) => void;
   onContentChange: (id: string, newContent: string) => void;
   onRunCell: (id: string) => void;
+  onRunCellAndAdvance?: (id: string) => void;
+  onRunCellAndInsertBelow?: (id: string) => void;
   onFormatCell: (id: string) => void;
   onToggleCollapseCode: (id: string) => void;
   onToggleCollapseOutput: (id: string) => void;
@@ -84,6 +87,8 @@ export const NotebookCellCard: React.FC<NotebookCellCardProps> = React.memo(
     onSetActiveCellId,
     onContentChange,
     onRunCell,
+    onRunCellAndAdvance,
+    onRunCellAndInsertBelow,
     onFormatCell,
     onToggleCollapseCode,
     onToggleCollapseOutput,
@@ -127,8 +132,134 @@ export const NotebookCellCard: React.FC<NotebookCellCardProps> = React.memo(
         ext.push(EditorView.lineWrapping);
       }
 
+      ext.push(
+        Prec.highest(
+          EditorView.domEventHandlers({
+            keydown(event) {
+              // Shift + Enter -> Run cell and advance
+              if (event.key === 'Enter' && event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (onRunCellAndAdvance) {
+                  onRunCellAndAdvance(cell.id);
+                } else {
+                  onRunCell(cell.id);
+                }
+                return true;
+              }
+              // Ctrl + Shift + Enter / Cmd + Shift + Enter -> Run cell and insert below
+              if (event.key === 'Enter' && event.shiftKey && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (onRunCellAndInsertBelow) {
+                  onRunCellAndInsertBelow(cell.id);
+                } else {
+                  onRunCell(cell.id);
+                }
+                return true;
+              }
+              // Ctrl + Enter / Cmd + Enter -> Run cell in place
+              if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.shiftKey) {
+                event.preventDefault();
+                event.stopPropagation();
+                onRunCell(cell.id);
+                return true;
+              }
+              // Alt + Enter -> Run cell and insert below
+              if (event.key === 'Enter' && event.altKey) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (onRunCellAndInsertBelow) {
+                  onRunCellAndInsertBelow(cell.id);
+                } else {
+                  onRunCell(cell.id);
+                }
+                return true;
+              }
+              return false;
+            },
+          })
+        )
+      );
+
+      ext.push(
+        Prec.highest(
+          keymap.of([
+            {
+              key: 'Shift-Enter',
+              run: () => {
+                if (onRunCellAndAdvance) {
+                  onRunCellAndAdvance(cell.id);
+                } else {
+                  onRunCell(cell.id);
+                }
+                return true;
+              },
+            },
+            {
+              key: 'Ctrl-Shift-Enter',
+              run: () => {
+                if (onRunCellAndInsertBelow) {
+                  onRunCellAndInsertBelow(cell.id);
+                } else {
+                  onRunCell(cell.id);
+                }
+                return true;
+              },
+            },
+            {
+              key: 'Mod-Shift-Enter',
+              run: () => {
+                if (onRunCellAndInsertBelow) {
+                  onRunCellAndInsertBelow(cell.id);
+                } else {
+                  onRunCell(cell.id);
+                }
+                return true;
+              },
+            },
+            {
+              key: 'Alt-Shift-Enter',
+              run: () => {
+                if (onRunCellAndInsertBelow) {
+                  onRunCellAndInsertBelow(cell.id);
+                } else {
+                  onRunCell(cell.id);
+                }
+                return true;
+              },
+            },
+            {
+              key: 'Ctrl-Enter',
+              run: () => {
+                onRunCell(cell.id);
+                return true;
+              },
+            },
+            {
+              key: 'Mod-Enter',
+              run: () => {
+                onRunCell(cell.id);
+                return true;
+              },
+            },
+            {
+              key: 'Alt-Enter',
+              run: () => {
+                if (onRunCellAndInsertBelow) {
+                  onRunCellAndInsertBelow(cell.id);
+                } else {
+                  onRunCell(cell.id);
+                }
+                return true;
+              },
+            },
+          ])
+        )
+      );
+
       return ext;
-    }, [cell.type, notebookSettings.editorFontSize, notebookSettings.wordWrap]);
+    }, [cell.id, cell.type, notebookSettings.editorFontSize, notebookSettings.wordWrap, onRunCell, onRunCellAndAdvance, onRunCellAndInsertBelow]);
 
     // Memoize basic setup config
     const cmBasicSetup = useMemo(() => {

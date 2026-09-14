@@ -1,6 +1,6 @@
 {
   "name": "NBonline",
-  "description": "100% Free Python IDE and cloud development environment",
+  "description": "100% Free Python & PyTorch IDE with Groq LLaMA 3.3, Mini LLM, WebLLM, Transformers.js, and live internet search",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

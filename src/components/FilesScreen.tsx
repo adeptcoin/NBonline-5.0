@@ -33,6 +33,7 @@ import {
   FileSpreadsheet,
   FileArchive,
   Copy,
+  Terminal,
   Info,
 } from 'lucide-react';
 import CodeMirror from '@uiw/react-codemirror';
@@ -385,7 +386,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
         {
           id: 'cell_md_1',
           type: 'markdown',
-          content: `# ${title}\n*Welcome to NBonline Notebook 3.0*\n\nRun high-performance Python with Pyodide WebAssembly right in your browser.`,
+          content: `# ${title}\n*Welcome to NBonline Notebook 5.0*\n\nRun high-performance Python with Pyodide WebAssembly right in your browser.`,
         },
         {
           id: 'cell_code_1',
@@ -665,7 +666,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
               <div className="flex items-center gap-2">
                 <span className="font-bold text-sm tracking-wide text-white">NBonline Universal Directory</span>
                 <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-[#00e676]/20 text-[#00e676] border border-[#00e676]/30">
-                  IndexedDB 3.0
+                  IndexedDB 5.0
                 </span>
               </div>
               <p className="text-[11px] text-emerald-300/60 hidden sm:block">
@@ -685,7 +686,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
             className="px-3 py-1.5 rounded-lg bg-[#00e676]/15 hover:bg-[#00e676]/25 border border-[#00e676]/30 text-[#00e676] font-medium text-xs flex items-center gap-1.5 cursor-pointer transition-all shadow-[0_0_12px_rgba(0,230,118,0.15)]"
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Notebook 3.0</span>
+            <span className="hidden sm:inline">Notebook 5.0</span>
           </button>
 
           <button
@@ -721,7 +722,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                 className="col-span-2 py-2 px-3 rounded-lg bg-[#00e676] hover:bg-[#00c853] text-[#06140d] font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(0,230,118,0.3)] cursor-pointer"
               >
                 <BookOpen className="w-4 h-4 text-black" />
-                <span>+ Notebook 3.0</span>
+                <span>+ Notebook 5.0</span>
               </button>
 
               <button
@@ -750,7 +751,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                 { id: 'all', label: 'All Files & Folders', icon: HardDrive, count: items.length },
                 {
                   id: 'notebooks',
-                  label: 'Notebooks 3.0 (.ipynb)',
+                  label: 'Notebooks 5.0 (.ipynb)',
                   icon: BookOpen,
                   count: items.filter((i) => i.type === 'notebook' || i.name.endsWith('.ipynb')).length,
                 },
@@ -929,6 +930,16 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                 <span className="hidden sm:inline">Export ZIP</span>
               </button>
 
+              {/* Barebones Terminal Shell */}
+              <button
+                onClick={() => onNavigate('terminal', 'morph')}
+                className="px-2.5 py-1.5 rounded-lg bg-[#00ff66]/10 hover:bg-[#00ff66]/20 border border-[#00ff66]/40 text-xs text-[#00ff66] font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-[0_0_12px_rgba(0,255,102,0.15)]"
+                title="Open Barebones Terminal Shell"
+              >
+                <Terminal className="w-3.5 h-3.5 text-[#00ff66]" />
+                <span className="hidden sm:inline">Terminal Shell</span>
+              </button>
+
               {/* Sort By Dropdown */}
               <select
                 value={sortBy}
@@ -1030,7 +1041,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                 <div>
                   <h4 className="text-sm font-semibold text-white">This directory is empty</h4>
                   <p className="text-xs text-white/40 mt-1 max-w-sm">
-                    Drop files here to upload, or create a new Notebook 3.0 or Python file using the buttons above.
+                    Drop files here to upload, or create a new Notebook 5.0 or Python file using the buttons above.
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -1039,7 +1050,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                     className="px-3 py-1.5 rounded-lg bg-[#00e676] text-[#06140d] font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-[0_0_15px_rgba(0,230,118,0.2)]"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
-                    New Notebook 3.0
+                    New Notebook 5.0
                   </button>
                   <button
                     onClick={() => setIsNewFileDialogOpen(true)}
@@ -1091,7 +1102,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                       className="p-2.5 rounded-xl bg-black/50 border border-white/5 text-[11px] font-mono text-white/50 h-16 overflow-hidden relative cursor-pointer group-hover:border-white/10"
                     >
                       {item.type === 'notebook' ? (
-                        <span>Notebook 3.0 • {(item.cells || []).length} Cells (Pyodide WASM)</span>
+                        <span>Notebook 5.0 • {(item.cells || []).length} Cells (Pyodide WASM)</span>
                       ) : (
                         <span className="line-clamp-2">{item.content?.slice(0, 120) || '(Empty file)'}</span>
                       )}
@@ -1105,7 +1116,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                           <button
                             onClick={() => onNavigate('notebook', 'push', { file: item.id })}
                             className="px-2 py-1 rounded bg-[#00e676]/15 hover:bg-[#00e676]/30 text-[#00e676] font-semibold text-[11px] flex items-center gap-1 cursor-pointer transition-all"
-                            title="Open in Notebook 3.0"
+                            title="Open in Notebook 5.0"
                           >
                             <BookOpen className="w-3 h-3" />
                             <span>Launch</span>
@@ -1205,7 +1216,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                           </span>
                         </td>
                         <td className="py-3 px-4 font-mono text-white/50 text-[11px] uppercase">
-                          {item.type === 'notebook' ? 'Notebook 3.0' : item.name.split('.').pop() || 'file'}
+                          {item.type === 'notebook' ? 'Notebook 5.0' : item.name.split('.').pop() || 'file'}
                         </td>
                         <td className="py-3 px-4 font-mono text-white/50">{formatBytes(item.sizeBytes)}</td>
                         <td className="py-3 px-4 text-white/50">{formatDate(item.updatedAt)}</td>
@@ -1300,7 +1311,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                     className="px-3 py-1.5 rounded-lg bg-[#00e676] text-[#06140d] font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-[0_0_15px_rgba(0,230,118,0.3)]"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
-                    Open in Notebook 3.0
+                    Open in Notebook 5.0
                   </button>
                 )}
 
@@ -1462,7 +1473,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
         </div>
       )}
 
-      {/* New Notebook 3.0 Dialog */}
+      {/* New Notebook 5.0 Dialog */}
       {isNewNotebookDialogOpen && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <form
@@ -1472,7 +1483,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-[#00e676]" />
-                Create Notebook 3.0
+                Create Notebook 5.0
               </h3>
               <button
                 type="button"

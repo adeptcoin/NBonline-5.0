@@ -53,7 +53,7 @@ export const PrivacyPolicyScreen: React.FC<NavigationProps> = ({ onNavigate }) =
             NBonline Studios • Client-Side Architecture & Zero-Tracking Guarantee
           </p>
           <div className="mt-3 inline-block px-3 py-1 rounded-full text-xs font-mono bg-white/5 border border-white/10 text-[#86efac]">
-            Last updated: July 2026 • 100% In-Browser Execution
+            Last updated: September 2026 • Notebook 5.0 • 100% In-Browser Execution
           </div>
         </div>
 
@@ -65,16 +65,16 @@ export const PrivacyPolicyScreen: React.FC<NavigationProps> = ({ onNavigate }) =
               <div className="w-10 h-10 rounded-xl bg-[#7c5cff]/20 text-[#c4b5fd] flex items-center justify-center">
                 <Lock className="w-5 h-5" />
               </div>
-              <h2 className="text-xl font-bold text-[#e6eef8]">1. Information We Do Not Collect</h2>
+              <h2 className="text-xl font-bold text-[#e6eef8]">1. Information We Do Not Collect (Zero-Telemetry)</h2>
             </div>
             <p className="text-sm md:text-base text-[#9fb0c8] mb-4 leading-relaxed">
-              NBonline is engineered to run <strong className="text-white">100% in your browser</strong> using client-side WebAssembly (Pyodide) and local storage engines. We do not operate surveillance servers or track personal data:
+              NBonline Notebook 5.0 is engineered to run <strong className="text-white">100% in your browser</strong> using client-side WebAssembly (Pyodide) and local storage engines. We do not operate surveillance servers or track personal data:
             </p>
             <ul className="space-y-2 text-sm md:text-base text-[#9fb0c8] list-disc list-inside">
-              <li><strong className="text-white">Zero Personal Data:</strong> We do not collect names, email addresses, phone numbers, or credentials.</li>
+              <li><strong className="text-white">Zero Telemetry:</strong> We do not collect names, email addresses, phone numbers, or credentials.</li>
               <li><strong className="text-white">No Tracking Cookies:</strong> No invasive ad trackers, analytics beacons, or fingerprinting scripts.</li>
-              <li><strong className="text-white">Private Code Execution:</strong> Your Python scripts, notebook cells, SQL queries, and outputs are never transmitted to external servers.</li>
-              <li><strong className="text-white">No IP or Traffic Logging:</strong> Execution telemetry is contained completely within the local WebAssembly runtime.</li>
+              <li><strong className="text-white">Private Code Sandbox:</strong> Your Python scripts, notebook cells, SQL queries, and outputs execute in local WebAssembly.</li>
+              <li><strong className="text-white">Optional AI Assistant:</strong> AI Copilot can be toggled on or off at any time in Notebook Settings. When disabled, zero outgoing AI network requests are initiated.</li>
             </ul>
           </div>
 

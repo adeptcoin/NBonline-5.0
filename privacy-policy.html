@@ -132,30 +132,35 @@
     <a href="index.html" class="back-link">← Back to Hub</a>
     
     <div class="header">
-      <h1>Privacy Policy</h1>
-      <p>NBonline Studios • Last updated: July 2026</p>
+      <h1>Privacy Policy & Zero-Telemetry Commitment</h1>
+      <p>NBonline Studios • Notebook 5.0 • Last updated: September 2026</p>
     </div>
 
     <div class="card">
-      <h2>1. Information We Do Not Collect</h2>
-      <p>NBonline runs entirely in your browser. We do not:</p>
+      <h2>1. Information We Do Not Collect (Zero-Telemetry Guarantee)</h2>
+      <p>NBonline runs 100% in your browser. We maintain a zero-telemetry architecture for code and user data. We do not:</p>
       <ul>
-        <li>Collect or store personal information</li>
-        <li>Use tracking cookies or analytics</li>
-        <li>Transmit your code or data to any server</li>
-        <li>Log your IP address or browsing activity</li>
+        <li>Collect or store your personal code or notebook files</li>
+        <li>Use advertising tracking cookies or third-party analytics</li>
+        <li>Transmit your workspace files or SQLite databases to remote servers</li>
+        <li>Log IP addresses or track browsing behavior</li>
       </ul>
     </div>
 
     <div class="card">
-      <h2>2. Local Storage</h2>
-      <p>The Service uses your browser's localStorage and IndexedDB to store:</p>
+      <h2>2. Local Storage & In-Browser Persistence</h2>
+      <p>Notebook 5.0 uses your browser's IndexedDB and LocalStorage to store:</p>
       <ul>
-        <li>Notebook files and code projects (only with your explicit action to save)</li>
-        <li>UI preferences (theme, accent color, autosave toggle)</li>
-        <li>File explorer state</li>
+        <li>Notebook files (.ipynb), code files, and custom workspace templates</li>
+        <li>UI preferences (theme, font size, AI assistant toggle state)</li>
+        <li>Local SQLite database instances and dictionary lookup indexes</li>
       </ul>
-      <p>This data never leaves your browser and is not accessible to us.</p>
+      <p>All data remains on your local disk and is fully manageable or clearable by you at any time.</p>
+    </div>
+
+    <div class="card">
+      <h2>3. Optional AI Assistant Data Flow</h2>
+      <p>If you enable the optional AI Copilot feature in Notebook Settings, code snippets or prompt questions are transmitted securely to process your request. AI assistance can be completely disabled with a single toggle in settings, instantly cutting all outgoing AI network calls.</p>
     </div>
 
     <div class="card">

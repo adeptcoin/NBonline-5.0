@@ -14,6 +14,7 @@ export interface NotebookCustomSettings {
   autoSaveInterval: number; // in seconds, 0 = off
   autoCloseBrackets: boolean;
   showCellExecTime: boolean;
+  enableAiAssistant: boolean;
 }
 
 export const DEFAULT_NOTEBOOK_SETTINGS: NotebookCustomSettings = {
@@ -27,6 +28,7 @@ export const DEFAULT_NOTEBOOK_SETTINGS: NotebookCustomSettings = {
   autoSaveInterval: 30,
   autoCloseBrackets: true,
   showCellExecTime: true,
+  enableAiAssistant: true,
 };
 
 interface NotebookSettingsModalProps {
@@ -78,7 +80,7 @@ export const NotebookSettingsModal: React.FC<NotebookSettingsModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-white flex items-center gap-2">
-                Notebook 3.0 Preferences
+                Notebook 5.0 Preferences
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/20 text-blue-300 border border-blue-500/30">
                   Customizable
                 </span>
@@ -98,6 +100,33 @@ export const NotebookSettingsModal: React.FC<NotebookSettingsModalProps> = ({
 
         {/* Scrollable Content */}
         <div className="p-6 overflow-y-auto space-y-6 custom-scrollbar text-xs">
+          {/* AI Copilot & Assistant Preferences */}
+          <div className="space-y-3 border-t border-slate-800/80 pt-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-purple-300">
+              <Sparkles className="w-4 h-4 text-purple-400" />
+              <span>AI Copilot & Assistant Integration</span>
+            </div>
+            <label className="flex items-center justify-between p-3.5 bg-[#0d1624] rounded-xl border border-purple-900/40 hover:border-purple-500/50 cursor-pointer transition-all">
+              <div className="space-y-0.5">
+                <div className="text-purple-200 font-semibold text-[11.5px] flex items-center gap-2">
+                  Enable AI Assistant & Copilot
+                  <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-mono ${settings.enableAiAssistant ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' : 'bg-slate-800 text-slate-400'}`}>
+                    {settings.enableAiAssistant ? 'Active' : 'Disabled'}
+                  </span>
+                </div>
+                <div className="text-slate-400 text-[10.5px]">
+                  Show AI actions, code explanation, debugging, and chat assistant buttons in cell menus & toolbar.
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={settings.enableAiAssistant}
+                onChange={(e) => onUpdateSettings({ ...settings, enableAiAssistant: e.target.checked })}
+                className="w-5 h-5 accent-purple-500 cursor-pointer"
+              />
+            </label>
+          </div>
+
           {/* Typography & Font Sizes Section */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
