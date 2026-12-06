@@ -39,7 +39,7 @@ export const LoadingScreen: React.FC<NavigationProps> = ({ onNavigate, initialPa
   // Configuration based on destination
   const destinationConfig = {
     ide: {
-      title: 'NBonline Monaco Pro 5.0',
+      title: 'NBonline Monaco Pro 5.1',
       badge: 'CPython 3.11 WASM',
       subtitle: 'Client-Side WebAssembly IDE & Interactive Python Runtime',
       themeColor: '#38bdf8',
@@ -104,7 +104,7 @@ export const LoadingScreen: React.FC<NavigationProps> = ({ onNavigate, initialPa
       ],
     },
     notebook: {
-      title: 'NBonline Notebook 5.0',
+      title: 'NBonline Notebook 5.1',
       badge: 'Jupyter v4.5 WASM',
       subtitle: 'Interactive Computational Notebook & Reactive Execution Engine',
       themeColor: '#00e676',
@@ -143,20 +143,20 @@ export const LoadingScreen: React.FC<NavigationProps> = ({ onNavigate, initialPa
           icon: Layers,
         },
         {
-          title: 'Notebook 5.0 Canvas Ready! Opening Workspace...',
+          title: 'Notebook 5.1 Canvas Ready! Opening Workspace...',
           detail: 'Loading active cells and restoring session history',
           timeEst: '10ms',
           icon: Rocket,
         },
       ],
       systemLogs: [
-        '[BOOT] Initializing Notebook 5.0 WebAssembly kernel',
+        '[BOOT] Initializing Notebook 5.1 WebAssembly kernel',
         '[WASM] Pyodide Python 3.11.3 loaded with wasm SIMD support',
         '[CM6] CodeMirror 6 state engine and keymap extensions active',
         '[IPYNB] Jupyter JSON schema v4.5 serializer verified',
         '[PLOT] Base64 display hook installed for matplotlib.pyplot',
         '[VAR] Namespace introspection listener active on cell completion',
-        '[READY] NBonline Notebook 5.0 environment ready!',
+        '[READY] NBonline Notebook 5.1 environment ready!',
       ],
     },
     files: {

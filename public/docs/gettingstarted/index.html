@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.843575915200">
+
+    <!-- See retype.com -->
+    <meta name="generator" content="Retype 4.6.0">
+
+    <!-- Primary Meta Tags -->
+    <title>Getting Started with NBonline 5.1</title>
+    <meta name="title" content="Getting Started with NBonline 5.1">
+    <meta name="description" content="Welcome to NBonline 5.1 — a next-generation, browser-native development environment designed for Python programming, scientific computing, and deep learning with PyTorch.">
+
+    <!-- Canonical -->
+    <link rel="canonical" href="https://docs.nbonline.org/gettingstarted/">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="https://docs.nbonline.org/sitemap.xml">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://docs.nbonline.org/gettingstarted/">
+    <meta property="og:title" content="Getting Started with NBonline 5.1">
+    <meta property="og:description" content="Welcome to NBonline 5.1 — a next-generation, browser-native development environment designed for Python programming, scientific computing, and deep learning with PyTorch.">
+    <meta property="og:site_name" content="NBonline Docs">
+    <meta property="og:locale" content="en_US">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://docs.nbonline.org/gettingstarted/">
+    <meta name="twitter:title" content="Getting Started with NBonline 5.1">
+    <meta name="twitter:description" content="Welcome to NBonline 5.1 — a next-generation, browser-native development environment designed for Python programming, scientific computing, and deep learning with PyTorch.">
+
+    <!-- Alternate Markdown -->
+    <link rel="alternate" type="text/markdown" href="https://docs.nbonline.org/gettingstarted.md">
+
+    <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
+
+    <link href="../resources/css/retype.css?v=4.6.0.843575915200" rel="stylesheet">
+
+    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.843575915200" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.843575915200" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.843575915200" defer></script>
+</head>
+<body>
+    <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
+    <div class="absolute bottom-0 left-0" style="top: 5rem; right: 50%"></div>
+
+    <header id="retype-header" class="sticky top-0 z-30 flex w-full h-16 bg-header-bg border-b border-header-border md:h-20">
+        <div class="container relative flex items-center justify-between pr-6 grow md:justify-start">
+            <!-- Mobile menu button skeleton -->
+            <button v-cloak class="skeleton retype-mobile-menu-button flex items-center justify-center shrink-0 overflow-hidden dark:text-white focus:outline-hidden rounded-full w-10 h-10 ml-3.5 md:hidden"><svg xmlns="http://www.w3.org/2000/svg" class="mb-px shrink-0" width="24" height="24" viewBox="0 0 24 24" role="presentation" style="margin-bottom: 0px;"><g fill="currentColor"><path d="M2 4h20v2H2zM2 11h20v2H2zM2 18h20v2H2z"></path></g></svg></button>
+            <div v-cloak id="retype-sidebar-left-toggle-button"></div>
+    
+            <!-- Logo -->
+            <div class="flex items-center justify-between h-full py-2 md:w-75">
+                <div class="flex items-center px-2 md:px-6">
+                    <a id="retype-branding-logo" href="https://nbonline-5.web.app/docs/index.html" class="flex items-center leading-snug text-xl">
+                    <svg class="w-8 h-8 mr-4 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="64" height="64" rx="16" fill="#040a12"/>
+                        <rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="url(#nb-doc-glow)" stroke-opacity="0.4" stroke-width="1.5"/>
+                        <defs>
+                            <linearGradient id="nb-doc-glow" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#00e676"/>
+                                <stop offset="50%" stop-color="#00e5ff"/>
+                                <stop offset="100%" stop-color="#3b82f6"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M16 46V18L30 46V18" stroke="#00e676" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M33 18H42C46.2 18 49 20.8 49 24.5C49 28.2 46.2 31 42 31H33" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M33 31H43.5C48 31 51 33.8 51 38.5C51 43.2 48 46 43.5 46H33" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="48" cy="18" r="2" fill="#00e676"/>
+                    </svg>
+                    <span class="dark:text-white font-bold line-clamp-1 md:line-clamp-2">NBonline Docs</span>
+                    </a><span id="retype-branding-label" class="inline-flex mt-1 px-2 py-1 ml-4 text-xs font-medium leading-none items-center rounded-md bg-branding-label-bg text-branding-label-text ring-1 ring-branding-label-border ring-inset md:inline-block">5.1</span>
+                </div>
+    
+                <span class="hidden h-8 border-r md:inline-block border-base-border"></span>
+            </div>
+    
+            <div class="flex justify-between md:grow">
+                <!-- Top Nav -->
+                <nav id="retype-header-nav" class="hidden md:flex">
+                    <ul class="flex flex-col mb-4 md:pl-16 md:mb-0 md:flex-row md:items-center">
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="https://nbonline-5.web.app/">NBonline Web</a>
+                        </li>
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="mailto:hello.nbonline@outlook.com">Support</a>
+                        </li>
+    
+                    </ul>
+                </nav>
+    
+                <div v-cloak class="flex justify-end grow">
+                    <div id="retype-mobile-search-button"></div>
+                    <doc-search-desktop></doc-search-desktop>
+    
+                    <doc-theme-switch class="lg:ml-2"></doc-theme-switch>
+                    <doc-history></doc-history>
+                </div>
+            </div>
+        </div>
+    </header>
+
+
+    <div id="retype-container" class="container relative flex bg-white">
+        <!-- Sidebar Skeleton -->
+        <div v-cloak class="fixed flex flex-col shrink-0 duration-300 ease-in-out bg-sidebar-left-bg border-sidebar-left-border sidebar top-20 w-75 border-r h-screen md:sticky transition-transform skeleton">
+        
+            <div class="flex items-center h-16 px-6">
+                <input id="retype-filter-input-mock" class="w-full h-10 pl-8 px-3 py-2 transition-colors duration-200 ease-linear bg-filter-bg border border-filter-border rounded-lg shadow-none md:text-sm hover:border-filter-border-hover focus:outline-hidden focus:border-filter-border-focus placeholder-filter-placeholder" type="text">
+            </div>
+        
+            <div class="pl-6 mt-1 mb-4">
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            </div>
+        
+            <div class="shrink-0 mt-auto bg-transparent dark:border-base-border">
+                <a class="flex items-center justify-center flex-nowrap h-16 text-gray-350 dark:text-dark-400 hover:text-gray-600 dark:hover:text-dark-300 transition-colors duration-150 ease-in docs-powered-by" target="_blank" href="https://retype.com/" rel="noopener">
+                    <span class="text-xs whitespace-nowrap">Powered by</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="ml-2" fill="currentColor" width="96" height="20" overflow="visible"><path d="M0 0v20h13.59V0H0zm11.15 17.54H2.44V2.46h8.71v15.08zM15.8 20h2.44V4.67L15.8 2.22zM20.45 6.89V20h2.44V9.34z"/><g><path d="M40.16 8.44c0 1.49-.59 2.45-1.75 2.88l2.34 3.32h-2.53l-2.04-2.96h-1.43v2.96h-2.06V5.36h3.5c1.43 0 2.46.24 3.07.73s.9 1.27.9 2.35zm-2.48 1.1c.26-.23.38-.59.38-1.09 0-.5-.13-.84-.4-1.03s-.73-.28-1.39-.28h-1.54v2.75h1.5c.72 0 1.2-.12 1.45-.35zM51.56 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92h4.74v1.83h-6.79V5.36h6.64zM60.09 7.15v7.48h-2.06V7.15h-2.61V5.36h7.28v1.79h-2.61zM70.81 14.64h-2.06v-3.66l-3.19-5.61h2.23l1.99 3.45 1.99-3.45H74l-3.19 5.61v3.66zM83.99 6.19c.65.55.97 1.4.97 2.55s-.33 1.98-1 2.51-1.68.8-3.04.8h-1.23v2.59h-2.06V5.36h3.26c1.42 0 2.45.28 3.1.83zm-1.51 3.65c.25-.28.37-.69.37-1.22s-.16-.92-.48-1.14c-.32-.23-.82-.34-1.5-.34H79.7v3.12h1.38c.68 0 1.15-.14 1.4-.42zM95.85 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92H96v1.83h-6.79V5.36h6.64z"/></g></svg>
+                </a>
+            </div>
+        </div>
+        
+        <!-- Sidebar component -->
+        <doc-sidebar v-cloak>
+            <template #sidebar-footer>
+                <div class="shrink-0 mt-auto border-t md:bg-transparent md:border-none dark:border-base-border">
+        
+                    <div class="py-3 px-6 md:hidden border-b dark:border-base-border">
+                        <nav>
+                            <ul class="flex flex-wrap justify-center items-center">
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="https://nbonline-5.web.app/">NBonline Web</a>
+                                </li>
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="mailto:hello.nbonline@outlook.com">Support</a>
+                                </li>
+        
+                            </ul>
+                        </nav>
+                    </div>
+        
+                    <a class="flex items-center justify-center flex-nowrap h-16 text-gray-350 dark:text-dark-400 hover:text-gray-600 dark:hover:text-dark-300 transition-colors duration-150 ease-in docs-powered-by" target="_blank" href="https://retype.com/" rel="noopener">
+                        <span class="text-xs whitespace-nowrap">Powered by</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="ml-2" fill="currentColor" width="96" height="20" overflow="visible"><path d="M0 0v20h13.59V0H0zm11.15 17.54H2.44V2.46h8.71v15.08zM15.8 20h2.44V4.67L15.8 2.22zM20.45 6.89V20h2.44V9.34z"/><g><path d="M40.16 8.44c0 1.49-.59 2.45-1.75 2.88l2.34 3.32h-2.53l-2.04-2.96h-1.43v2.96h-2.06V5.36h3.5c1.43 0 2.46.24 3.07.73s.9 1.27.9 2.35zm-2.48 1.1c.26-.23.38-.59.38-1.09 0-.5-.13-.84-.4-1.03s-.73-.28-1.39-.28h-1.54v2.75h1.5c.72 0 1.2-.12 1.45-.35zM51.56 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92h4.74v1.83h-6.79V5.36h6.64zM60.09 7.15v7.48h-2.06V7.15h-2.61V5.36h7.28v1.79h-2.61zM70.81 14.64h-2.06v-3.66l-3.19-5.61h2.23l1.99 3.45 1.99-3.45H74l-3.19 5.61v3.66zM83.99 6.19c.65.55.97 1.4.97 2.55s-.33 1.98-1 2.51-1.68.8-3.04.8h-1.23v2.59h-2.06V5.36h3.26c1.42 0 2.45.28 3.1.83zm-1.51 3.65c.25-.28.37-.69.37-1.22s-.16-.92-.48-1.14c-.32-.23-.82-.34-1.5-.34H79.7v3.12h1.38c.68 0 1.15-.14 1.4-.42zM95.85 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92H96v1.83h-6.79V5.36h6.64z"/></g></svg>
+                    </a>
+                </div>
+            </template>
+        </doc-sidebar>
+
+        <div class="grow min-w-0 bg-body-bg">
+            <!-- Render "toolbar" template here on api pages --><!-- Render page content -->
+<div class="flex">
+    <div id="retype-main" class="min-w-0 p-4 grow md:px-16">
+        <main class="relative pb-12 lg:pt-2">
+            <div class="relative retype-markdown" id="retype-content">
+                <!-- Rendered if sidebar right is enabled -->
+                <div id="retype-sidebar-right-toggle"></div>
+                <doc-page-actions></doc-page-actions>
+
+                <!-- Page content  -->
+<h1 id="getting-started-with-nbonline-51">Getting Started with NBonline 5.1</h1>
+<p>Welcome to <strong>NBonline 5.1</strong> — a next-generation, browser-native development environment designed for Python programming, scientific computing, and deep learning with PyTorch.</p>
+<p>This guide provides an end-to-end walkthrough of setting up, navigating, and maximizing your productivity with NBonline.</p>
+<hr>
+<h2 id="-table-of-contents"><span class="docs-emoji">&#x1F4D1;</span> Table of Contents</h2>
+<ol>
+<li><doc-anchor-trigger to="#1-introduction--architecture">Introduction &amp; Architecture</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#2-accessing-nbonline-web-vs-desktop">Accessing NBonline: Web vs Desktop</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#3-user-interface-overview">User Interface Overview</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#4-working-with-jupyter-notebooks">Working with Jupyter Notebooks</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#5-working-with-monaco-ide">Working with Monaco IDE</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#6-package-management-pip-hub--micropip">Package Management: Pip Hub &amp; MicroPip</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#7-in-browser-pytorch--ai-acceleration">In-Browser PyTorch &amp; AI Acceleration</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#8-data-profiler--sql-studio">Data Profiler &amp; SQL Studio</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#9-desktop-gui-simulator-tkinter--pygame">Desktop GUI Simulator (Tkinter &amp; Pygame)</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#10-ai-assistant--smart-code-copilot">AI Assistant &amp; Smart Code Copilot</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#11-virtual-file-system--storage">Virtual File System &amp; Storage</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#12-essential-keyboard-shortcuts">Essential Keyboard Shortcuts</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#13-offline-mode--pwa-installation">Offline Mode &amp; PWA Installation</doc-anchor-trigger></li>
+</ol>
+<hr>
+<h2 id="1-introduction--architecture">1. Introduction &amp; Architecture</h2>
+<h3 id="what-is-nbonline">What is NBonline?</h3>
+<p><strong>NBonline</strong> is an independent, non-profit, closed-source online web platform. It is <strong>not</strong> affiliated with python.org or the Python Software Foundation (PSF), nor is it an installable package on PyPI. Instead, it is a complete, self-contained development studio running in modern web browsers.</p>
+<h3 id="how-does-client-side-execution-work">How Does Client-Side Execution Work?</h3>
+<p>Unlike traditional cloud notebook services (such as Google Colab or Kaggle) that allocate remote virtual machines, NBonline executes your code <strong>100% locally</strong> using <strong>Pyodide</strong> (Python 3.11 compiled to WebAssembly):</p>
+<div id="how-does-client-side-execution-work-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-none"><code v-pre class="language-none">+--------------------------------------------------------------+
+|                         Your Browser                         |
+|                                                              |
+|  +-----------------------+      +-------------------------+  |
+|  |   Monaco IDE / UI     | &lt;--&gt; |   Pyodide WASM Engine   |  |
+|  |   (HTML5, CSS, React) |      |   (Python 3.11 Kernel)  |  |
+|  +-----------------------+      +-------------------------+  |
+|              ^                              ^                |
+|              |                              |                |
+|              v                              v                |
+|  +-----------------------+      +-------------------------+  |
+|  | IndexedDB VFS Storage |      | WebAssembly Memory Heap |  |
+|  | (Local Code &amp; Data)   |      | (NumPy, PyTorch, C-Ext) |  |
+|  +-----------------------+      +-------------------------+  |
++--------------------------------------------------------------+</code></pre>
+</doc-codeblock></div>
+<h3 id="key-architectural-advantages">Key Architectural Advantages</h3>
+<ul>
+<li><strong>Complete Privacy:</strong> No remote server receives or inspects your source code, datasets, or variable contents.</li>
+<li><strong>Zero Latency:</strong> Code executes immediately without queuing for remote server allocations.</li>
+<li><strong>Zero Setup:</strong> No Python interpreter, CUDA drivers, conda environments, or C compilers need to be installed on your operating system.</li>
+<li><strong>Offline Capability:</strong> Once loaded, you can disconnect from the internet and continue developing seamlessly.</li>
+</ul>
+<hr>
+<h2 id="2-accessing-nbonline-web-vs-desktop">2. Accessing NBonline: Web vs Desktop</h2>
+<p>You can use NBonline in two modes:</p>
+<h3 id="web-application">Web Application</h3>
+<ul>
+<li>Navigate directly to the NBonline web application in any modern browser (Google Chrome, Microsoft Edge, Mozilla Firefox, or Apple Safari).</li>
+<li>For best performance with local neural models, use a Chromium-based browser with <strong>WebGPU</strong> enabled.</li>
+</ul>
+<h3 id="desktop-pro-app">Desktop Pro App</h3>
+<ul>
+<li>NBonline is also available as a standalone desktop binary: <code translate="no" v-pre>NBonline Desktop Pro Setup 5.1.0.exe</code>.</li>
+<li>The desktop edition packages the platform with an isolated application window, extended local memory thresholds, and direct integration with local operating system files.</li>
+</ul>
+<hr>
+<h2 id="3-user-interface-overview">3. User Interface Overview</h2>
+<p>When launching NBonline, you are greeted by the clean, dark-themed navigation shell:</p>
+<ol>
+<li>
+<p><strong>Top Navigation Bar:</strong></p>
+<ul>
+<li><strong>Logo &amp; Status Badge:</strong> Shows the active runtime status (Ready, Running, or Initializing).</li>
+<li><strong>Workspace Switcher:</strong> Toggle between <strong>Notebook View</strong>, <strong>IDE View</strong>, <strong>Files Manager</strong>, <strong>Pip Hub</strong>, and <strong>Settings</strong>.</li>
+<li><strong>Run / Restart Controls:</strong> Execute all cells, clear outputs, or restart the WebAssembly kernel.</li>
+<li><strong>Search &amp; Command Palette (<code translate="no" v-pre>Ctrl+Shift+P</code>):</strong> Fast access to every command, setting, and tool.</li>
+<li><strong>AI Assistant Trigger:</strong> Opens the AI copilot modal for code explanations, debugging, and generation.</li>
+</ul>
+</li>
+<li>
+<p><strong>Main Workspace:</strong></p>
+<ul>
+<li>The central canvas hosting your active notebook cells or multi-tab Monaco code editor.</li>
+</ul>
+</li>
+<li>
+<p><strong>Bottom Status Bar:</strong></p>
+<ul>
+<li>Displays active memory consumption, Python version, line/column coordinates, and virtual file system sync state.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2 id="4-working-with-jupyter-notebooks">4. Working with Jupyter Notebooks</h2>
+<p>NBonline provides full Jupyter compatibility (<code translate="no" v-pre>.ipynb</code> files) with zero server configuration.</p>
+<h3 id="cell-types">Cell Types</h3>
+<ul>
+<li><strong>Code Cells:</strong> Write Python 3.11 code with autocompletion, hover documentation, syntax highlighting, and execution numbering (<code translate="no" v-pre>[1]</code>, <code translate="no" v-pre>[2]</code>, etc.).</li>
+<li><strong>Markdown Cells:</strong> Write rich documentation formatted with GitHub-flavored Markdown, tables, callouts, and mathematical formulas rendered via KaTeX (e.g. <code translate="no" v-pre>$$\int_{a}^{b} f(x) dx$$</code>).</li>
+</ul>
+<h3 id="running-cells">Running Cells</h3>
+<ul>
+<li>Press <strong><code translate="no" v-pre>Shift + Enter</code></strong> to execute the current cell and advance focus to the next cell.</li>
+<li>Press <strong><code translate="no" v-pre>Ctrl + Enter</code></strong> to execute the current cell in-place.</li>
+<li>Press <strong><code translate="no" v-pre>Alt + Enter</code></strong> to execute the cell and immediately insert a fresh cell below.</li>
+</ul>
+<h3 id="inline-visualizations">Inline Visualizations</h3>
+<p>Any call to <code translate="no" v-pre>matplotlib.pyplot.show()</code> automatically captures the generated figure and renders a crisp, high-resolution vector graphic inline beneath the cell:</p>
+<div id="inline-visualizations-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import matplotlib.pyplot as plt
+import numpy as np
+
+x = np.linspace(0, 2 * np.pi, 200)
+y = np.sin(x)
+
+plt.figure(figsize=(7, 3.5), facecolor='#06140d')
+plt.plot(x, y, color='#00e676', lw=2)
+plt.title('Sine Wave in NBonline', color='#e6eef8')
+plt.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()</code></pre>
+</doc-codeblock></div>
+<h3 id="presentation-slides-mode">Presentation Slides Mode</h3>
+<p>Transform any notebook into an interactive slide deck! In Presentation Mode, top-level Markdown headers define individual slides, displaying runnable code and outputs dynamically for presentations and lectures.</p>
+<hr>
+<h2 id="5-working-with-monaco-ide">5. Working with Monaco IDE</h2>
+<p>For projects requiring multiple files, modular Python modules, or web assets (HTML/CSS/JS), switch to the <strong>Monaco IDE View</strong>:</p>
+<ul>
+<li><strong>Multi-Tab Editing:</strong> Open and edit multiple files concurrently.</li>
+<li><strong>Syntax Highlighting &amp; Diagnostics:</strong> Powered by Monaco (the core editor behind VS Code) with integrated real-time linting for syntax errors and PEP8 recommendations.</li>
+<li><strong>Vim Mode Support:</strong> Toggle Vim keybindings in settings for high-speed modal editing.</li>
+<li><strong>Git Panel:</strong> Stage, review diffs, commit, and inspect change histories locally.</li>
+<li><strong>Diff Viewer:</strong> Visual side-by-side comparison of file versions and snapshots.</li>
+<li><strong>Todo Tree:</strong> Scans your workspace files for <code translate="no" v-pre>TODO:</code>, <code translate="no" v-pre>FIXME:</code>, and <code translate="no" v-pre>BUG:</code> tags and lists them hierarchically.</li>
+</ul>
+<hr>
+<h2 id="6-package-management-pip-hub--micropip">6. Package Management: Pip Hub &amp; MicroPip</h2>
+<p>NBonline includes two ways to manage Python dependencies:</p>
+<h3 id="1-visual-pip-hub">1. Visual Pip Hub</h3>
+<p>Open the <strong>Pip Hub</strong> tab from the top navigation bar. Search PyPI for pure-Python packages or Pyodide pre-compiled wheels, view package descriptions, and install them with a single click.</p>
+<h3 id="2-programmatic-installation-via-micropip">2. Programmatic Installation via <code translate="no" v-pre>micropip</code></h3>
+<p>You can install packages inside any notebook cell or script using the <code translate="no" v-pre>micropip</code> module:</p>
+<div id="2-programmatic-installation-via-micropip-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import micropip
+
+# Install pure Python packages from PyPI
+await micropip.install(&quot;tabulate&quot;)
+await micropip.install(&quot;scikit-learn&quot;)
+
+import tabulate
+print(&quot;Tabulate successfully installed inside browser!&quot;)</code></pre>
+</doc-codeblock></div>
+<blockquote>
+<p><strong>Note:</strong> Packages containing compiled C extensions must have pre-built Pyodide WebAssembly wheels available (e.g. <code translate="no" v-pre>numpy</code>, <code translate="no" v-pre>pandas</code>, <code translate="no" v-pre>scipy</code>, <code translate="no" v-pre>matplotlib</code>, <code translate="no" v-pre>scikit-learn</code>, <code translate="no" v-pre>sympy</code>, <code translate="no" v-pre>polars</code> are pre-compiled and supported).</p>
+</blockquote>
+<hr>
+<h2 id="7-in-browser-pytorch--ai-acceleration">7. In-Browser PyTorch &amp; AI Acceleration</h2>
+<p>NBonline includes <strong>PyTorch 2.5</strong> compiled for WebAssembly:</p>
+<ul>
+<li><strong>Tensors &amp; Autograd:</strong> Full support for multidimensional tensors, mathematical broadcasting, and automatic differentiation (<code translate="no" v-pre>backward()</code>).</li>
+<li><strong>Neural Network Modules (<code translate="no" v-pre>torch.nn</code>):</strong> Layers such as <code translate="no" v-pre>nn.Linear</code>, <code translate="no" v-pre>nn.Conv2d</code>, <code translate="no" v-pre>nn.RMSNorm</code>, <code translate="no" v-pre>nn.LayerNorm</code>, and activation functions (<code translate="no" v-pre>F.silu</code>, <code translate="no" v-pre>F.gelu</code>, <code translate="no" v-pre>F.relu</code>).</li>
+<li><strong>Optimizers:</strong> <code translate="no" v-pre>torch.optim.AdamW</code>, <code translate="no" v-pre>SGD</code>, and learning rate schedulers.</li>
+<li><strong>Scaled Dot-Product Attention (SDPA):</strong> Browser-optimized FlashAttention implementations.</li>
+</ul>
+<div id="7-in-browser-pytorch--ai-acceleration-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import torch
+import torch.nn as nn
+
+x = torch.randn(4, 16)
+linear = nn.Linear(16, 8)
+y = linear(x)
+
+print(&quot;Output shape:&quot;, y.shape)
+print(&quot;Mean activation:&quot;, y.mean().item())</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="8-data-profiler--sql-studio">8. Data Profiler &amp; SQL Studio</h2>
+<h3 id="data-profiler">Data Profiler</h3>
+<p>Load any pandas DataFrame and open the <strong>Data Profiler</strong> to instantly inspect:</p>
+<ul>
+<li>Data types, missing/null value percentages, memory usage per column.</li>
+<li>Numerical statistics: mean, standard deviation, quantiles, skewness.</li>
+<li>Categorical frequency distributions and correlation heatmaps.</li>
+</ul>
+<h3 id="sql-studio">SQL Studio</h3>
+<p>Work with relational data using embedded SQLite:</p>
+<ul>
+<li>Execute SQL queries directly against in-memory or persisted SQLite tables using the <code translate="no" v-pre>%sql</code> magic command or the standard Python <code translate="no" v-pre>sqlite3</code> module.</li>
+<li>Convert query results into pandas DataFrames with <code translate="no" v-pre>pd.read_sql_query()</code> for immediate plotting.</li>
+</ul>
+<hr>
+<h2 id="9-desktop-gui-simulator-tkinter--pygame">9. Desktop GUI Simulator (Tkinter &amp; Pygame)</h2>
+<p>Traditional Python desktop GUI frameworks require local operating system window managers (X11, Win32, Cocoa). NBonline features an <strong>embedded HTML5 Canvas Event Loop Simulator</strong> that emulates:</p>
+<ul>
+<li><strong>Tkinter (<code translate="no" v-pre>import tkinter as tk</code>)</strong>: Render buttons, labels, entry boxes, and canvas widgets inside a floating, draggable window.</li>
+<li><strong>Turtle Graphics</strong>: Ideal for educational programming and geometric visualizations.</li>
+<li><strong>Pygame</strong>: Run 2D game loops, sprite animations, and keyboard interaction in the browser canvas.</li>
+</ul>
+<hr>
+<h2 id="10-ai-assistant--smart-code-copilot">10. AI Assistant &amp; Smart Code Copilot</h2>
+<p>NBonline features an integrated AI Copilot with multi-provider intelligence:</p>
+<ul>
+<li><strong>Local In-Browser Models:</strong>
+<ul>
+<li><strong>Transformers.js:</strong> Small language models and embeddings running directly on your CPU/GPU without transmitting tokens across the network.</li>
+<li><strong>WebLLM:</strong> Accelerated local large language models running directly on your GPU via browser <strong>WebGPU</strong>.</li>
+</ul>
+</li>
+<li><strong>High-Speed Cloud Inference:</strong>
+<ul>
+<li><strong>Groq LLaMA 3.3:</strong> Ultra-fast remote inference for complex code generation, intelligent refactoring, automated error diagnosis, and PEP257 docstring synthesis.</li>
+</ul>
+</li>
+<li><strong>One-Click Actions:</strong>
+<ul>
+<li><strong>Explain Code:</strong> Break down complex algorithms into simple explanations.</li>
+<li><strong>Fix Error:</strong> Inspect runtime tracebacks and automatically apply the corrected code.</li>
+<li><strong>Generate Unit Tests:</strong> Create full <code translate="no" v-pre>unittest</code> suites for your functions.</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="11-virtual-file-system--storage">11. Virtual File System &amp; Storage</h2>
+<p>NBonline implements an in-memory Virtual File System (VFS) synchronized with browser <strong>IndexedDB</strong>:</p>
+<ul>
+<li><strong>Persistence:</strong> Any file created in Python using <code translate="no" v-pre>open(&quot;data.csv&quot;, &quot;w&quot;)</code> or saved in the Monaco IDE persists between browser sessions.</li>
+<li><strong>Importing Files:</strong> Drag and drop files from your computer into the <strong>Files Manager</strong> to make them immediately accessible to Python code.</li>
+<li><strong>Exporting Options:</strong>
+<ul>
+<li>Download as Jupyter Notebook (<code translate="no" v-pre>.ipynb</code>).</li>
+<li>Export as standalone Python script (<code translate="no" v-pre>.py</code>).</li>
+<li>Export entire workspace as a compressed <code translate="no" v-pre>.zip</code> archive.</li>
+<li>Export notebook as self-contained static HTML.</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="12-essential-keyboard-shortcuts">12. Essential Keyboard Shortcuts</h2>
+<retype-table copy-text="| Shortcut | Context | Action |
+| :--- | :--- | :--- |
+| **`Shift + Enter`** | Notebook | Run active cell and select next cell |
+| **`Ctrl + Enter`** | Notebook | Run active cell in place |
+| **`Alt + Enter`** | Notebook | Run active cell and insert new cell below |
+| **`Ctrl + S`** / **`Cmd + S`** | Global | Save notebook / active file to storage |
+| **`Ctrl + Shift + P`** | Global | Open Command Palette |
+| **`Ctrl + /`** | Editor | Toggle comment on current line or selection |
+| **`Ctrl + F`** | Editor | Find and replace within file |
+| **`Ctrl + B`** | Global | Toggle sidebar / file explorer |
+| **`Esc` then `A`** | Notebook | Insert cell above |
+| **`Esc` then `B`** | Notebook | Insert cell below |
+| **`Esc` then `D, D`** | Notebook | Delete selected cell |
+| **`Esc` then `M`** | Notebook | Convert cell to Markdown |
+| **`Esc` then `Y`** | Notebook | Convert cell to Python Code |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th style="text-align: left;">Shortcut</th>
+<th style="text-align: left;">Context</th>
+<th style="text-align: left;">Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code translate="no" v-pre>Shift + Enter</code></strong></td>
+<td style="text-align: left;">Notebook</td>
+<td style="text-align: left;">Run active cell and select next cell</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code translate="no" v-pre>Ctrl + Enter</code></strong></td>
+<td style="text-align: left;">Notebook</td>
+<td style="text-align: left;">Run active cell in place</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code translate="no" v-pre>Alt + Enter</code></strong></td>
+<td style="text-align: left;">Notebook</td>
+<td style="text-align: left;">Run active cell and insert new cell below</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code translate="no" v-pre>Ctrl + S</code></strong> / <strong><code translate="no" v-pre>Cmd + S</code></strong></td>
+<td style="text-align: left;">Global</td>
+<td style="text-align: left;">Save notebook / active file to storage</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code translate="no" v-pre>Ctrl + Shift + P</code></strong></td>
+<td style="text-align: left;">Global</td>
+<td style="text-align: left;">Open Command Palette</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code translate="no" v-pre>Ctrl + /</code></strong></td>
+<td style="text-align: left;">Editor</td>
+<td style="text-align: left;">Toggle comment on current line or selection</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code translate="no" v-pre>Ctrl + F</code></strong></td>
+<td style="text-align: left;">Editor</td>
+<td style="text-align: left;">Find and replace within file</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code translate="no" v-pre>Ctrl + B</code></strong></td>
+<td style="text-align: left;">Global</td>
+<td style="text-align: left;">Toggle sidebar / file explorer</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code translate="no" v-pre>Esc</code> then <code translate="no" v-pre>A</code></strong></td>
+<td style="text-align: left;">Notebook</td>
+<td style="text-align: left;">Insert cell above</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code translate="no" v-pre>Esc</code> then <code translate="no" v-pre>B</code></strong></td>
+<td style="text-align: left;">Notebook</td>
+<td style="text-align: left;">Insert cell below</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code translate="no" v-pre>Esc</code> then <code translate="no" v-pre>D, D</code></strong></td>
+<td style="text-align: left;">Notebook</td>
+<td style="text-align: left;">Delete selected cell</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code translate="no" v-pre>Esc</code> then <code translate="no" v-pre>M</code></strong></td>
+<td style="text-align: left;">Notebook</td>
+<td style="text-align: left;">Convert cell to Markdown</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code translate="no" v-pre>Esc</code> then <code translate="no" v-pre>Y</code></strong></td>
+<td style="text-align: left;">Notebook</td>
+<td style="text-align: left;">Convert cell to Python Code</td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<hr>
+<h2 id="13-offline-mode--pwa-installation">13. Offline Mode &amp; PWA Installation</h2>
+<p>NBonline is a full <strong>Progressive Web App (PWA)</strong>:</p>
+<ol>
+<li>Open NBonline in Google Chrome or Microsoft Edge.</li>
+<li>Click the <strong>Install</strong> icon in the address bar (or menu <code translate="no" v-pre>Install NBonline</code>).</li>
+<li>Launch NBonline from your desktop or application launcher as an independent native window.</li>
+<li>All Pyodide core binaries, editor assets, and templates are cached by service workers (<code translate="no" v-pre>sw.js</code>), allowing you to code on trains, flights, or off-grid locations without an active network connection.</li>
+</ol>
+<hr>
+<h2 id="-next-steps"><span class="docs-emoji">&#x1F517;</span> Next Steps</h2>
+<ul>
+<li>Review our <a href="../termsofservice/">Terms of Service</a> and <a href="../privacypolicy/">Privacy Policy</a>.</li>
+<li>Try out the code snippets in <a href="../examples/">Code Examples</a>.</li>
+<li>Begin learning Python step-by-step with the <a href="../python-course/">Python Basics Course</a>.</li>
+</ul>
+
+                
+                <!-- Required only on API pages -->
+                <doc-toolbar-member-filter-no-results></doc-toolbar-member-filter-no-results>
+            </div>
+            <footer id="retype-content-footer" class="clear-both">
+            
+                <nav id="retype-nextprev" class="print:hidden flex mt-14">
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 h-full flex items-center break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-l-lg transition-colors duration-150 relative hover:z-5" href="../python-course/12-modules-and-packages/">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="mr-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19 11H7.41l5.29-5.29a.996.996 0 10-1.41-1.41l-7 7a1 1 0 000 1.42l7 7a1.024 1.024 0 001.42-.01.996.996 0 000-1.41L7.41 13H19c.55 0 1-.45 1-1s-.45-1-1-1z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                            <span>
+                                <span class="block text-xs font-normal text-base-text-muted">Previous</span>
+                                <span class="block mt-1">Chapter 12: Modules, Packages &amp; Beyond</span>
+                            </span>
+                        </a>
+                    </div>
+            
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 -mx-px h-full flex items-center justify-end break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-r-lg transition-colors duration-150 relative hover:z-5" href="../examples/">
+                            <span>
+                                <span class="block text-xs font-normal text-right text-base-text-muted">Next</span>
+                                <span class="block mt-1">N​Bonline 5.​1 Code Examples &amp; Recipes</span>
+                            </span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="ml-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19.92 12.38a1 1 0 00-.22-1.09l-7-7a.996.996 0 10-1.41 1.41l5.3 5.3H5c-.55 0-1 .45-1 1s.45 1 1 1h11.59l-5.29 5.29a.996.996 0 000 1.41c.19.2.44.3.7.3s.51-.1.71-.29l7-7c.09-.09.16-.21.21-.33z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                        </a>
+                    </div>
+                </nav>
+            </footer>
+        </main>
+
+        <div id="retype-page-footer" class="print:border-none border-t border-base-border pt-6 mb-8">
+            <footer class="flex flex-wrap items-center justify-between print:justify-center">
+                <div id="retype-footer-links" class="print:hidden">
+                    <ul class="flex flex-wrap items-center text-sm">
+                    </ul>
+                </div>
+                <div id="retype-copyright" class="print:justify-center py-2 text-footer-text font-footer-link text-sm leading-relaxed"><p>© Copyright 2026 NBonline Studios. All rights reserved.</p></div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Rendered if sidebar right is enabled -->
+    <!-- Sidebar right skeleton-->
+    <div v-cloak class="fixed top-0 bottom-0 right-0 translate-x-full bg-sidebar-right-bg border-sidebar-right-border lg:sticky lg:border-l lg:shrink-0 lg:pt-6 lg:translate-x-0 sm:w-1/2 lg:w-64 lg:z-0 md:w-104 sidebar-right skeleton">
+        <div class="pl-5">
+            <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+        </div>
+    </div>
+
+    <!-- User should be able to hide sidebar right -->
+    <doc-sidebar-right v-cloak></doc-sidebar-right>
+</div>
+
+        </div>
+    </div>
+
+    <doc-search-mobile></doc-search-mobile>
+    <doc-back-to-top></doc-back-to-top>
+</div>
+
+
+    <div id="retype-overlay-target"></div>
+
+        <script data-cfasync="false">window.__DOCS__ = { "title": "Getting Started with NBonline 5.1", level: 1, icon: "file", hasPrism: true, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/gettingstarted.md" }</script>
+</body>
+</html>

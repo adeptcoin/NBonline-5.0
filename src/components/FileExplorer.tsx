@@ -320,7 +320,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
             <button
               onClick={onOpenNotebook}
               className="p-1 rounded hover:bg-[#00e676]/20 text-emerald-400 transition-colors cursor-pointer"
-              title="Open Notebook 5.0 (/notebook)"
+              title="Open Notebook 5.1 (/notebook)"
             >
               <BookOpen className="w-4 h-4" />
             </button>

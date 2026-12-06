@@ -35,12 +35,17 @@ import {
   Copy,
   Terminal,
   Info,
+  RotateCw,
+  Globe,
+  Menu,
+  Plus,
 } from 'lucide-react';
 import CodeMirror from '@uiw/react-codemirror';
 import { python } from '@codemirror/lang-python';
 import { markdown } from '@codemirror/lang-markdown';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { NavigationProps, FileItem, FolderItem } from '../types';
+import { buildPreviewHtml, findMatchingWorkspaceFile } from '../lib/htmlPreviewBundler';
 import {
   initIndexedDBWorkspace,
   dbSaveFile,
@@ -57,6 +62,8 @@ import {
 } from '../lib/db';
 import { cellsToIpynbJson, ipynbJsonToCells } from '../lib/ipynbConverter';
 import JSZip from 'jszip';
+import { ZipProgressModal, ZipStage } from './ZipProgressModal';
+import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface UniversalItem {
   id: string;
@@ -71,7 +78,7 @@ interface UniversalItem {
   createdAt?: number;
 }
 
-export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialParams }) => {
+export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialParams, embedded = false }) => {
   // State
   const [items, setItems] = useState<UniversalItem[]>([]);
   const [folders, setFolders] = useState<FolderItem[]>([]);
@@ -98,6 +105,11 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
   const [editContent, setEditContent] = useState('');
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [saveSuccessNotice, setSaveSuccessNotice] = useState(false);
+  const [htmlPreviewTab, setHtmlPreviewTab] = useState<'code' | 'preview'>('code');
+  const [htmlPreviewReloadKey, setHtmlPreviewReloadKey] = useState(0);
+  const [htmlPreviewSelectedFileId, setHtmlPreviewSelectedFileId] = useState('');
+  const [mdPreviewTab, setMdPreviewTab] = useState<'code' | 'preview'>('preview');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Rename & Move Modal
   const [renamingItem, setRenamingItem] = useState<UniversalItem | null>(null);
@@ -108,6 +120,24 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
   // Drag & Drop
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Visual ZIP progress state
+  const [zipProgress, setZipProgress] = useState<{
+    isOpen: boolean;
+    title: string;
+    stage: ZipStage;
+    percent: number;
+    currentFile?: string;
+    totalFiles?: number;
+    processedFiles?: number;
+    downloadFileName?: string;
+    errorMessage?: string | null;
+  }>({
+    isOpen: false,
+    title: 'Exporting Project Files (.zip)',
+    stage: 'preparing',
+    percent: 0,
+  });
 
   // Load all items from IndexedDB across both 'notebooks' and 'files' stores
   const refreshStorage = async () => {
@@ -386,7 +416,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
         {
           id: 'cell_md_1',
           type: 'markdown',
-          content: `# ${title}\n*Welcome to NBonline Notebook 5.0*\n\nRun high-performance Python with Pyodide WebAssembly right in your browser.`,
+          content: `# ${title}\n*Welcome to NBonline Notebook 5.1*\n\nRun high-performance Python with Pyodide WebAssembly right in your browser.`,
         },
         {
           id: 'cell_code_1',
@@ -548,28 +578,93 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
 
   // Actions: Download ZIP of entire directory or selection
   const handleExportZip = async () => {
-    const zip = new JSZip();
-    const itemsToExport = selectedIds.size > 0 ? items.filter((i) => selectedIds.has(i.id)) : items;
+    const isSelection = selectedIds.size > 0;
+    const itemsToExport = isSelection ? items.filter((i) => selectedIds.has(i.id)) : items;
+    if (itemsToExport.length === 0) return;
 
-    itemsToExport.forEach((item) => {
-      if (item.type === 'notebook' || item.name.endsWith('.ipynb')) {
-        const jsonContent = item.cells ? cellsToIpynbJson(item.cells, item.name) : (item.content || '{}');
-        const fname = item.name.endsWith('.ipynb') ? item.name : `${item.name}.ipynb`;
-        zip.file(fname, jsonContent);
-      } else {
-        zip.file(item.name, item.content || '');
-      }
+    const downloadFileName = `NBonline_${isSelection ? 'Selection' : 'Workspace'}_${new Date().toISOString().slice(0, 10)}.zip`;
+
+    setZipProgress({
+      isOpen: true,
+      title: isSelection ? 'Exporting Selected Files (.zip)' : 'Exporting Project Files (.zip)',
+      stage: 'preparing',
+      percent: 10,
+      currentFile: 'Preparing files and notebooks...',
+      totalFiles: itemsToExport.length,
+      processedFiles: 0,
+      downloadFileName,
+      errorMessage: null,
     });
 
-    const content = await zip.generateAsync({ type: 'blob' });
-    const url = URL.createObjectURL(content);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `NBonline_Workspace_${new Date().toISOString().slice(0, 10)}.zip`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    try {
+      const zip = new JSZip();
+
+      itemsToExport.forEach((item, idx) => {
+        let fname: string;
+        let content: string;
+        if (item.type === 'notebook' || item.name.endsWith('.ipynb')) {
+          fname = item.name.endsWith('.ipynb') ? item.name : `${item.name}.ipynb`;
+          content = item.cells ? cellsToIpynbJson(item.cells, item.name) : (item.content || '{}');
+        } else {
+          fname = item.name;
+          content = item.content || '';
+        }
+        zip.file(fname, content);
+        setZipProgress((prev) => ({
+          ...prev,
+          percent: Math.round(10 + ((idx + 1) / itemsToExport.length) * 25),
+          currentFile: fname,
+          processedFiles: idx + 1,
+        }));
+      });
+
+      setZipProgress((prev) => ({
+        ...prev,
+        stage: 'compressing',
+        percent: 40,
+        currentFile: 'Running DEFLATE compression...',
+      }));
+
+      const content = await zip.generateAsync(
+        {
+          type: 'blob',
+          compression: 'DEFLATE',
+          compressionOptions: { level: 6 },
+        },
+        (metadata) => {
+          setZipProgress((prev) => ({
+            ...prev,
+            stage: 'compressing',
+            percent: Math.min(99, Math.round(40 + (metadata.percent * 0.58))),
+            currentFile: metadata.currentFile || 'Compressing archive files...',
+          }));
+        }
+      );
+
+      setZipProgress((prev) => ({
+        ...prev,
+        stage: 'ready',
+        percent: 100,
+        currentFile: 'Archive complete',
+      }));
+
+      const url = URL.createObjectURL(content);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = downloadFileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      console.error('Files export ZIP error:', err);
+      const msg = err?.message || 'Failed to export ZIP archive';
+      setZipProgress((prev) => ({
+        ...prev,
+        stage: 'error',
+        errorMessage: msg,
+      }));
+    }
   };
 
   // Drag & Drop File Upload
@@ -626,14 +721,77 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
     if (item.type === 'notebook') {
       const jsonContent = item.cells ? cellsToIpynbJson(item.cells, item.name) : item.content || '{}';
       setEditContent(jsonContent);
+      setHtmlPreviewTab('code');
     } else {
       setEditContent(item.content || '');
+      if (item.name.toLowerCase().endsWith('.html') || item.language === 'html') {
+        setHtmlPreviewTab('preview');
+        setHtmlPreviewSelectedFileId(item.id);
+      } else if (
+        item.name.toLowerCase().endsWith('.md') ||
+        item.name.toLowerCase().endsWith('.markdown') ||
+        item.language === 'markdown'
+      ) {
+        setMdPreviewTab('preview');
+      } else {
+        setHtmlPreviewTab('code');
+      }
     }
   };
 
+  // HTML Preview computations for the Quick Edit / Preview modal
+  const allWorkspaceFilesForPreview: FileItem[] = useMemo(() => {
+    return items
+      .filter((it) => it.type === 'file')
+      .map((it) => ({
+        id: it.id,
+        name: it.name,
+        language: (it.language || 'html') as any,
+        content: it.id === previewItem?.id ? editContent : it.content || '',
+      }));
+  }, [items, previewItem, editContent]);
+
+  const availableHtmlFilesForPreview = useMemo(() => {
+    return allWorkspaceFilesForPreview.filter(
+      (f) => f.language === 'html' || f.name.toLowerCase().endsWith('.html') || f.name.toLowerCase().endsWith('.htm')
+    );
+  }, [allWorkspaceFilesForPreview]);
+
+  const targetHtmlFileForPreview = useMemo(() => {
+    return (
+      allWorkspaceFilesForPreview.find((f) => f.id === htmlPreviewSelectedFileId) ||
+      allWorkspaceFilesForPreview.find((f) => f.id === previewItem?.id) ||
+      availableHtmlFilesForPreview[0]
+    );
+  }, [allWorkspaceFilesForPreview, htmlPreviewSelectedFileId, previewItem, availableHtmlFilesForPreview]);
+
+  const htmlPreviewSrcDoc = useMemo(() => {
+    if (!targetHtmlFileForPreview) return '<h1>No HTML content</h1>';
+    return buildPreviewHtml(targetHtmlFileForPreview, allWorkspaceFilesForPreview, {
+      enableNavigationInterceptor: true,
+      enableConsoleInterceptor: false,
+    });
+  }, [targetHtmlFileForPreview, allWorkspaceFilesForPreview, htmlPreviewReloadKey]);
+
+  // Intercept navigation message when clicking links in modal preview
+  useEffect(() => {
+    const handlePreviewNav = (event: MessageEvent) => {
+      if (event.data && typeof event.data === 'object' && event.data.type === 'NB_HTML_PREVIEW_NAVIGATE') {
+        const href = event.data.href;
+        if (!href) return;
+        const matched = findMatchingWorkspaceFile(href, allWorkspaceFilesForPreview);
+        if (matched) {
+          setHtmlPreviewSelectedFileId(matched.id);
+        }
+      }
+    };
+    window.addEventListener('message', handlePreviewNav);
+    return () => window.removeEventListener('message', handlePreviewNav);
+  }, [allWorkspaceFilesForPreview]);
+
   return (
     <div
-      className="min-h-screen bg-[#06140d] text-[#ECFDF5] flex flex-col select-none"
+      className={`${embedded ? 'h-full w-full overflow-y-auto' : 'min-h-screen'} bg-[#06140d] text-[#ECFDF5] flex flex-col select-none`}
       onDragOver={(e) => {
         e.preventDefault();
         setIsDraggingOver(true);
@@ -648,13 +806,15 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
       {/* Top Universal App Navigation Bar */}
       <header className="h-14 border-b border-[#00e676]/20 bg-[#0b1f15]/80 backdrop-blur-md px-4 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => onNavigate('landing', 'push_back')}
-            className="p-1.5 rounded-lg text-emerald-300 hover:text-white hover:bg-emerald-500/15 transition-all cursor-pointer"
-            title="Back to Home"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
+          {!embedded && (
+            <button
+              onClick={() => onNavigate('landing', 'push_back')}
+              className="p-1.5 rounded-lg text-emerald-300 hover:text-white hover:bg-emerald-500/15 transition-all cursor-pointer"
+              title="Back to Home"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+          )}
 
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#00e676] to-[#00b0ff] p-0.5 shadow-[0_0_15px_rgba(0,230,118,0.3)]">
@@ -666,7 +826,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
               <div className="flex items-center gap-2">
                 <span className="font-bold text-sm tracking-wide text-white">NBonline Universal Directory</span>
                 <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-[#00e676]/20 text-[#00e676] border border-[#00e676]/30">
-                  IndexedDB 5.0
+                  IndexedDB 5.1
                 </span>
               </div>
               <p className="text-[11px] text-emerald-300/60 hidden sm:block">
@@ -686,7 +846,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
             className="px-3 py-1.5 rounded-lg bg-[#00e676]/15 hover:bg-[#00e676]/25 border border-[#00e676]/30 text-[#00e676] font-medium text-xs flex items-center gap-1.5 cursor-pointer transition-all shadow-[0_0_12px_rgba(0,230,118,0.15)]"
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Notebook 5.0</span>
+            <span className="hidden sm:inline">Notebook 5.1</span>
           </button>
 
           <button
@@ -713,7 +873,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
       {/* Main App Layout with Sidebar + Content */}
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
         {/* Left Sidebar */}
-        <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-[#00e676]/15 bg-[#081910]/90 p-4 flex flex-col justify-between shrink-0 space-y-4">
+        <aside className="hidden md:flex md:w-64 border-r border-[#00e676]/15 bg-[#081910]/90 p-4 flex-col justify-between shrink-0 space-y-4">
           <div className="space-y-4">
             {/* Quick Actions */}
             <div className="grid grid-cols-2 gap-2">
@@ -722,7 +882,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                 className="col-span-2 py-2 px-3 rounded-lg bg-[#00e676] hover:bg-[#00c853] text-[#06140d] font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(0,230,118,0.3)] cursor-pointer"
               >
                 <BookOpen className="w-4 h-4 text-black" />
-                <span>+ Notebook 5.0</span>
+                <span>+ Notebook 5.1</span>
               </button>
 
               <button
@@ -751,7 +911,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                 { id: 'all', label: 'All Files & Folders', icon: HardDrive, count: items.length },
                 {
                   id: 'notebooks',
-                  label: 'Notebooks 5.0 (.ipynb)',
+                  label: 'Notebooks 5.1 (.ipynb)',
                   icon: BookOpen,
                   count: items.filter((i) => i.type === 'notebook' || i.name.endsWith('.ipynb')).length,
                 },
@@ -861,7 +1021,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 flex flex-col bg-[#06140d]/60 overflow-y-auto">
+        <main className="flex-1 flex flex-col bg-[#06140d]/60 overflow-y-auto pb-20 md:pb-0">
           {/* Top Filter & Action Bar */}
           <div className="p-4 border-b border-[#00e676]/15 bg-[#091f14]/40 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20 backdrop-blur-md">
             {/* Breadcrumb Path */}
@@ -1041,7 +1201,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                 <div>
                   <h4 className="text-sm font-semibold text-white">This directory is empty</h4>
                   <p className="text-xs text-white/40 mt-1 max-w-sm">
-                    Drop files here to upload, or create a new Notebook 5.0 or Python file using the buttons above.
+                    Drop files here to upload, or create a new Notebook 5.1 or Python file using the buttons above.
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -1050,7 +1210,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                     className="px-3 py-1.5 rounded-lg bg-[#00e676] text-[#06140d] font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-[0_0_15px_rgba(0,230,118,0.2)]"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
-                    New Notebook 5.0
+                    New Notebook 5.1
                   </button>
                   <button
                     onClick={() => setIsNewFileDialogOpen(true)}
@@ -1102,7 +1262,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                       className="p-2.5 rounded-xl bg-black/50 border border-white/5 text-[11px] font-mono text-white/50 h-16 overflow-hidden relative cursor-pointer group-hover:border-white/10"
                     >
                       {item.type === 'notebook' ? (
-                        <span>Notebook 5.0 • {(item.cells || []).length} Cells (Pyodide WASM)</span>
+                        <span>Notebook 5.1 • {(item.cells || []).length} Cells (Pyodide WASM)</span>
                       ) : (
                         <span className="line-clamp-2">{item.content?.slice(0, 120) || '(Empty file)'}</span>
                       )}
@@ -1116,7 +1276,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                           <button
                             onClick={() => onNavigate('notebook', 'push', { file: item.id })}
                             className="px-2 py-1 rounded bg-[#00e676]/15 hover:bg-[#00e676]/30 text-[#00e676] font-semibold text-[11px] flex items-center gap-1 cursor-pointer transition-all"
-                            title="Open in Notebook 5.0"
+                            title="Open in Notebook 5.1"
                           >
                             <BookOpen className="w-3 h-3" />
                             <span>Launch</span>
@@ -1216,7 +1376,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                           </span>
                         </td>
                         <td className="py-3 px-4 font-mono text-white/50 text-[11px] uppercase">
-                          {item.type === 'notebook' ? 'Notebook 5.0' : item.name.split('.').pop() || 'file'}
+                          {item.type === 'notebook' ? 'Notebook 5.1' : item.name.split('.').pop() || 'file'}
                         </td>
                         <td className="py-3 px-4 font-mono text-white/50">{formatBytes(item.sizeBytes)}</td>
                         <td className="py-3 px-4 text-white/50">{formatDate(item.updatedAt)}</td>
@@ -1275,6 +1435,262 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
         </main>
       </div>
 
+      {/* Mobile Bottom Mini Navigation Bar */}
+      <nav
+        id="files-mobile-bottom-bar"
+        aria-label="Files Mobile Navigation"
+        className="flex md:hidden fixed bottom-0 left-0 right-0 h-14 bg-[#081910]/98 backdrop-blur-xl border-t border-[#00e676]/20 items-center justify-around px-2 z-40 select-none shadow-[0_-4px_24px_rgba(0,0,0,0.6)]"
+      >
+        <button
+          onClick={() => {
+            setActiveFilter('all');
+            setCurrentFolderId(null);
+          }}
+          className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all cursor-pointer ${
+            activeFilter === 'all' && !currentFolderId ? 'text-[#00e676] bg-white/[0.08]' : 'text-zinc-400 hover:text-white'
+          }`}
+        >
+          <HardDrive className="w-4 h-4" />
+          <span className="text-[9px] font-medium mt-0.5">Files</span>
+        </button>
+
+        <button
+          onClick={() => {
+            setActiveFilter('notebooks');
+            setCurrentFolderId(null);
+          }}
+          className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all cursor-pointer ${
+            activeFilter === 'notebooks' ? 'text-[#00e676] bg-white/[0.08]' : 'text-zinc-400 hover:text-white'
+          }`}
+        >
+          <BookOpen className="w-4 h-4" />
+          <span className="text-[9px] font-medium mt-0.5">Notebooks</span>
+        </button>
+
+        <button
+          onClick={() => setIsNewNotebookDialogOpen(true)}
+          className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl bg-[#00e676] text-black font-bold shadow-[0_0_12px_rgba(0,230,118,0.4)] active:scale-95 transition-all cursor-pointer"
+        >
+          <Plus className="w-4 h-4 text-black" />
+          <span className="text-[9px] font-bold mt-0.5 leading-none">New</span>
+        </button>
+
+        <button
+          onClick={() => {
+            setActiveFilter('code');
+            setCurrentFolderId(null);
+          }}
+          className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all cursor-pointer ${
+            activeFilter === 'code' ? 'text-[#00e676] bg-white/[0.08]' : 'text-zinc-400 hover:text-white'
+          }`}
+        >
+          <Code2 className="w-4 h-4" />
+          <span className="text-[9px] font-medium mt-0.5">Scripts</span>
+        </button>
+
+        <button
+          onClick={() => setIsMobileMenuOpen(true)}
+          className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all cursor-pointer ${
+            isMobileMenuOpen ? 'text-[#00e676] bg-white/[0.08]' : 'text-zinc-400 hover:text-white'
+          }`}
+        >
+          <Menu className="w-4 h-4" />
+          <span className="text-[9px] font-medium mt-0.5">Menu</span>
+        </button>
+      </nav>
+
+      {/* Mobile Full Screen Menu Modal */}
+      {isMobileMenuOpen && (
+        <div
+          id="files-mobile-fullscreen-menu"
+          className="flex md:hidden fixed inset-0 z-50 bg-[#081910] flex-col w-full h-full overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200"
+        >
+          {/* Header */}
+          <div className="h-14 bg-black/60 border-b border-[#00e676]/20 px-4 flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-lg bg-[#00e676]/20 text-[#00e676] border border-[#00e676]/30">
+                <FolderOpen className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-xs font-bold text-white uppercase tracking-wider">Storage & Workspace</h3>
+                <p className="text-[10px] text-white/50">Folders, filters, and actions</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="px-2.5 py-1.5 rounded-lg bg-[#00e676] text-black text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+              >
+                <HardDrive className="w-3.5 h-3.5" />
+                <span>Back to Files</span>
+              </button>
+              <button
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="p-1.5 rounded-lg bg-white/10 text-white/70 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Full Screen Body */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 pb-20">
+            {/* Quick Actions */}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  setIsNewNotebookDialogOpen(true);
+                }}
+                className="col-span-2 py-2.5 px-3 rounded-xl bg-[#00e676] hover:bg-[#00c853] text-[#06140d] font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(0,230,118,0.3)] cursor-pointer"
+              >
+                <BookOpen className="w-4 h-4 text-black" />
+                <span>+ Create Notebook 5.1</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  setIsNewFileDialogOpen(true);
+                }}
+                className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs text-white font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              >
+                <FilePlus className="w-3.5 h-3.5 text-emerald-400" />
+                <span>New File</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  setIsNewFolderDialogOpen(true);
+                }}
+                className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs text-white font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              >
+                <FolderPlus className="w-3.5 h-3.5 text-amber-400" />
+                <span>New Folder</span>
+              </button>
+            </div>
+
+            {/* Navigation Categories */}
+            <div className="space-y-1">
+              <div className="text-[11px] font-semibold tracking-wider uppercase text-emerald-400/60 px-2 mb-1">
+                Library Filters
+              </div>
+              {[
+                { id: 'all', label: 'All Files & Folders', icon: HardDrive, count: items.length },
+                {
+                  id: 'notebooks',
+                  label: 'Notebooks 5.1 (.ipynb)',
+                  icon: BookOpen,
+                  count: items.filter((i) => i.type === 'notebook' || i.name.endsWith('.ipynb')).length,
+                },
+                {
+                  id: 'code',
+                  label: 'Scripts (.py, .js, .sql, .html)',
+                  icon: Code2,
+                  count: items.filter((i) => i.name.match(/\.(py|js|ts|html|css|sql|cpp|rust|go)$/i)).length,
+                },
+                {
+                  id: 'data',
+                  label: 'Data (.json, .csv, .yaml)',
+                  icon: FileSpreadsheet,
+                  count: items.filter((i) => i.name.match(/\.(json|csv|tsv|xml|yaml|yml)$/i)).length,
+                },
+                {
+                  id: 'docs',
+                  label: 'Documents & Markdown',
+                  icon: FileText,
+                  count: items.filter((i) => i.name.match(/\.(md|txt|rtf|log)$/i)).length,
+                },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => {
+                    setActiveFilter(f.id as any);
+                    setCurrentFolderId(null);
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                    activeFilter === f.id && !currentFolderId
+                      ? 'bg-[#00e676]/15 text-[#00e676] border border-[#00e676]/30'
+                      : 'text-white/70 hover:bg-white/5 hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <f.icon className="w-4 h-4" />
+                    <span>{f.label}</span>
+                  </div>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-black/40 text-emerald-300 font-mono">
+                    {f.count}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {/* Folder Tree */}
+            <div className="space-y-1 pt-2">
+              <div className="text-[11px] font-semibold tracking-wider uppercase text-emerald-400/60 px-2 mb-1 flex items-center justify-between">
+                <span>Folders</span>
+                <span className="text-[10px] font-mono text-emerald-500">{folders.length}</span>
+              </div>
+
+              <button
+                onClick={() => {
+                  setCurrentFolderId(null);
+                  setIsMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                  currentFolderId === null
+                    ? 'bg-white/10 text-white font-semibold'
+                    : 'text-white/60 hover:bg-white/5 hover:text-white'
+                }`}
+              >
+                <Home className="w-4 h-4 text-emerald-400" />
+                <span>Root Workspace</span>
+              </button>
+
+              {folders.map((folder) => (
+                <div key={folder.id} className="flex items-center justify-between group px-1">
+                  <button
+                    onClick={() => {
+                      setCurrentFolderId(folder.id);
+                      setIsMobileMenuOpen(false);
+                    }}
+                    className={`flex-1 flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium transition-all text-left cursor-pointer truncate ${
+                      currentFolderId === folder.id
+                        ? 'bg-[#00e676]/20 text-[#00e676] font-semibold'
+                        : 'text-white/70 hover:bg-white/5 hover:text-white'
+                    }`}
+                  >
+                    <Folder className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span className="truncate">{folder.name}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Storage Quota Card */}
+            <div className="p-4 rounded-xl bg-black/40 border border-[#00e676]/20 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-emerald-300/80 font-medium">Local IndexedDB</span>
+                <span className="font-mono text-xs text-[#00e676]">{formatBytes(storageInfo.usedBytes)}</span>
+              </div>
+              <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-[#00e676] to-[#00b0ff] rounded-full transition-all duration-500"
+                  style={{ width: `${Math.max(5, storageInfo.percentage)}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-white/40">
+                <span>Browser Sandbox Storage</span>
+                <span>100% Offline</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Drag & Drop Visual Overlay */}
       {isDraggingOver && (
         <div className="fixed inset-0 bg-[#00e676]/20 backdrop-blur-sm z-50 border-4 border-dashed border-[#00e676] flex flex-col items-center justify-center pointer-events-none animate-pulse">
@@ -1302,6 +1718,64 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
               </div>
 
               <div className="flex items-center gap-2">
+                {/* HTML Mode Switcher (Code vs Live Preview) */}
+                {(previewItem.name.toLowerCase().endsWith('.html') || previewItem.language === 'html') && (
+                  <div className="flex items-center bg-black/40 rounded-lg p-0.5 border border-emerald-500/20 mr-1">
+                    <button
+                      onClick={() => setHtmlPreviewTab('code')}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+                        htmlPreviewTab === 'code'
+                          ? 'bg-emerald-500 text-[#06140d] font-bold shadow-xs'
+                          : 'text-emerald-300 hover:text-white'
+                      }`}
+                    >
+                      <Code2 className="w-3.5 h-3.5" />
+                      <span>Code</span>
+                    </button>
+                    <button
+                      onClick={() => setHtmlPreviewTab('preview')}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+                        htmlPreviewTab === 'preview'
+                          ? 'bg-emerald-500 text-[#06140d] font-bold shadow-xs'
+                          : 'text-emerald-300 hover:text-white'
+                      }`}
+                    >
+                      <Globe className="w-3.5 h-3.5" />
+                      <span>Live Preview</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Markdown Mode Switcher (Code vs Markdown Preview) */}
+                {(previewItem.name.toLowerCase().endsWith('.md') ||
+                  previewItem.name.toLowerCase().endsWith('.markdown') ||
+                  previewItem.language === 'markdown') && (
+                  <div className="flex items-center bg-black/40 rounded-lg p-0.5 border border-purple-500/30 mr-1">
+                    <button
+                      onClick={() => setMdPreviewTab('code')}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+                        mdPreviewTab === 'code'
+                          ? 'bg-purple-500 text-white font-bold shadow-xs'
+                          : 'text-purple-300 hover:text-white'
+                      }`}
+                    >
+                      <Code2 className="w-3.5 h-3.5" />
+                      <span>Code</span>
+                    </button>
+                    <button
+                      onClick={() => setMdPreviewTab('preview')}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+                        mdPreviewTab === 'preview'
+                          ? 'bg-purple-500 text-white font-bold shadow-xs'
+                          : 'text-purple-300 hover:text-white'
+                      }`}
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>Markdown Preview</span>
+                    </button>
+                  </div>
+                )}
+
                 {previewItem.type === 'notebook' && (
                   <button
                     onClick={() => {
@@ -1311,7 +1785,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
                     className="px-3 py-1.5 rounded-lg bg-[#00e676] text-[#06140d] font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-[0_0_15px_rgba(0,230,118,0.3)]"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
-                    Open in Notebook 5.0
+                    Open in Notebook 5.1
                   </button>
                 )}
 
@@ -1342,23 +1816,118 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
               </div>
             </div>
 
-            {/* CodeMirror Editor Area */}
-            <div className="flex-1 overflow-auto bg-[#06140d] p-1 font-mono text-xs">
-              <CodeMirror
-                value={editContent}
-                height="500px"
-                theme={oneDark}
-                extensions={[
-                  previewItem.name.endsWith('.md')
-                    ? markdown()
-                    : previewItem.name.endsWith('.py') || previewItem.type === 'notebook'
-                    ? python()
-                    : [],
-                ]}
-                onChange={(val) => setEditContent(val)}
-                className="text-xs"
-              />
-            </div>
+            {/* Modal Body: Either Live HTML Preview or CodeMirror Editor */}
+            {(previewItem.name.toLowerCase().endsWith('.html') || previewItem.language === 'html') && htmlPreviewTab === 'preview' ? (
+              <div className="flex-1 flex flex-col min-h-[500px] h-[550px] bg-black overflow-hidden">
+                {/* Preview Toolbar */}
+                <div className="h-10 bg-[#06140d] border-b border-[#00e676]/20 px-3 flex items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {availableHtmlFilesForPreview.length > 1 ? (
+                      <div className="flex items-center gap-1.5">
+                        <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                        <span className="text-xs text-emerald-300 font-mono hidden sm:inline">Preview File:</span>
+                        <select
+                          value={targetHtmlFileForPreview?.id || ''}
+                          onChange={(e) => setHtmlPreviewSelectedFileId(e.target.value)}
+                          className="bg-[#091f14] text-emerald-200 text-xs font-mono px-2 py-1 rounded border border-emerald-500/30 focus:outline-none focus:border-emerald-400 cursor-pointer"
+                          title="Choose which HTML file to preview"
+                        >
+                          {availableHtmlFilesForPreview.map((f) => (
+                            <option key={f.id} value={f.id}>
+                              {f.name} {f.id === previewItem.id ? '(Active Modal Item)' : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-emerald-300 font-mono flex items-center gap-1.5">
+                        <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                        Previewing {targetHtmlFileForPreview?.name}
+                      </span>
+                    )}
+
+                    <button
+                      onClick={() => setHtmlPreviewReloadKey((k) => k + 1)}
+                      className="px-2.5 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+                      title="Reload HTML preview"
+                    >
+                      <RotateCw className="w-3.5 h-3.5" />
+                      <span>Reload</span>
+                    </button>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      onNavigate('ide', 'push', { file: targetHtmlFileForPreview?.id || previewItem.id, tab: 'preview' });
+                      setPreviewItem(null);
+                    }}
+                    className="px-3 py-1 rounded bg-[#00e676] text-[#06140d] font-bold text-xs flex items-center gap-1.5 cursor-pointer hover:bg-emerald-400 transition-colors shadow-xs"
+                    title="Open in full Monaco IDE Web Preview"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Open in IDE Preview</span>
+                  </button>
+                </div>
+
+                {/* Iframe View */}
+                <div className="flex-1 bg-white relative">
+                  <iframe
+                    key={`preview-${targetHtmlFileForPreview?.id}-${htmlPreviewReloadKey}`}
+                    title="Live HTML Preview"
+                    srcDoc={htmlPreviewSrcDoc}
+                    className="w-full h-full border-none"
+                    sandbox="allow-scripts allow-modals allow-forms allow-same-origin"
+                  />
+                </div>
+              </div>
+            ) : (previewItem.name.toLowerCase().endsWith('.md') ||
+                previewItem.name.toLowerCase().endsWith('.markdown') ||
+                previewItem.language === 'markdown') &&
+              mdPreviewTab === 'preview' ? (
+              <div className="flex-1 flex flex-col min-h-[500px] h-[550px] bg-[#0d1117] overflow-hidden">
+                {/* Markdown Toolbar */}
+                <div className="h-10 bg-[#161b22] border-b border-[#30363d] px-3 flex items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-2 text-xs text-[#c9d1d9] font-mono">
+                    <FileText className="w-3.5 h-3.5 text-[#a78bfa]" />
+                    <span>Markdown Preview: {previewItem.name}</span>
+                  </div>
+                  <button
+                    onClick={() => {
+                      onNavigate('ide', 'push', { file: previewItem.id, tab: 'markdown' });
+                      setPreviewItem(null);
+                    }}
+                    className="px-3 py-1 rounded bg-[#a78bfa]/20 hover:bg-[#a78bfa]/30 border border-[#a78bfa]/30 text-[#a78bfa] text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+                    title="Open in full Monaco IDE with Live Markdown Preview"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Open in IDE Preview</span>
+                  </button>
+                </div>
+                {/* Markdown Rendered Content */}
+                <div className="flex-1 overflow-auto p-6 bg-[#0d1117] text-left custom-scrollbar">
+                  <div className="max-w-4xl mx-auto">
+                    <MarkdownRenderer content={editContent || '*Empty markdown document*'} />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex-1 overflow-auto bg-[#06140d] p-1 font-mono text-xs">
+                <CodeMirror
+                  value={editContent}
+                  height="500px"
+                  theme={oneDark}
+                  extensions={[
+                    previewItem.name.endsWith('.md')
+                      ? markdown()
+                      : previewItem.name.endsWith('.py') || previewItem.type === 'notebook'
+                      ? python()
+                      : [],
+                  ]}
+                  onChange={(val) => setEditContent(val)}
+                  className="text-xs"
+                />
+              </div>
+            )}
 
             {/* Modal Footer */}
             <div className="p-3 bg-[#06140d] border-t border-[#00e676]/15 flex items-center justify-between text-xs text-white/50 font-mono">
@@ -1473,7 +2042,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
         </div>
       )}
 
-      {/* New Notebook 5.0 Dialog */}
+      {/* New Notebook 5.1 Dialog */}
       {isNewNotebookDialogOpen && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <form
@@ -1483,7 +2052,7 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-[#00e676]" />
-                Create Notebook 5.0
+                Create Notebook 5.1
               </h3>
               <button
                 type="button"
@@ -1609,6 +2178,20 @@ export const FilesScreen: React.FC<NavigationProps> = ({ onNavigate, initialPara
           </form>
         </div>
       )}
+
+      {/* Visual Progress Indicator Modal for ZIP Export */}
+      <ZipProgressModal
+        isOpen={zipProgress.isOpen}
+        title={zipProgress.title}
+        stage={zipProgress.stage}
+        percent={zipProgress.percent}
+        currentFile={zipProgress.currentFile}
+        totalFiles={zipProgress.totalFiles}
+        processedFiles={zipProgress.processedFiles}
+        downloadFileName={zipProgress.downloadFileName}
+        errorMessage={zipProgress.errorMessage}
+        onClose={() => setZipProgress((prev) => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 };

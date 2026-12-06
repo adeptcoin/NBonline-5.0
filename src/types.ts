@@ -16,7 +16,8 @@ export type ScreenId =
   | 'pip'
   | 'faq'
   | 'terminal'
-  | 'changelog';
+  | 'changelog'
+  | 'desktop';
 
 export type TransitionType = 'push' | 'push_back' | 'slide_up' | 'morph';
 
@@ -24,6 +25,7 @@ export interface NavigationProps {
   onNavigate: (screen: ScreenId, transition?: TransitionType, params?: Record<string, string>) => void;
   activeFileId?: string;
   initialParams?: Record<string, string>;
+  embedded?: boolean;
 }
 
 export interface NotebookCell {

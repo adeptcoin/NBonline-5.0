@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { NotebookCell } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { AnsiRenderer } from '../lib/ansiParser';
 
 interface PresentationModalProps {
   isOpen: boolean;
@@ -305,7 +306,7 @@ export const PresentationModal: React.FC<PresentationModalProps> = ({
                     </div>
                     {currentCell.output && (
                       <pre className="font-mono text-xs text-emerald-300 bg-black/40 p-4 rounded-xl whitespace-pre-wrap max-h-60 overflow-y-auto">
-                        {currentCell.output}
+                        <AnsiRenderer text={currentCell.output} defaultColor="#6ee7b7" />
                       </pre>
                     )}
                     {currentCell.plotUrl && (

@@ -39,8 +39,8 @@ interface HubVersion {
 const VERSIONS_DATA: HubVersion[] = [
   {
     id: 'v5-notebook',
-    badge: '5.0',
-    title: 'NBonline Notebook 5.0 Pro (This Website)',
+    badge: '5.1',
+    title: 'NBonline Notebook 5.1 Pro (This Website)',
     status: 'online',
     description: 'Our cutting-edge interactive computational notebook and reactive Python runtime. Features advanced execution metrics, real-time Matplotlib graphics, variable inspection, and premium motion transitions.',
     url: '/notebook',
@@ -49,8 +49,8 @@ const VERSIONS_DATA: HubVersion[] = [
   },
   {
     id: 'v5-ide',
-    badge: '5.0 IDE',
-    title: 'NBonline Monaco Pro IDE 5.0 (This Website)',
+    badge: '5.1 IDE',
+    title: 'NBonline Monaco Pro IDE 5.1 (This Website)',
     status: 'online',
     description: 'Professional VS Code-style Python WebAssembly editor, complete with dynamic layout control, multi-tab file tree, customizable editor skins, and virtual terminal diagnostics.',
     url: '/editor',
@@ -59,8 +59,8 @@ const VERSIONS_DATA: HubVersion[] = [
   },
   {
     id: 'v5-files',
-    badge: '5.0 FILES',
-    title: 'Universal Files & Storage Manager 5.0',
+    badge: '5.1 FILES',
+    title: 'Universal Files & Storage Manager 5.1',
     status: 'online',
     description: 'Highly integrated client-side virtual workspace navigator with drag-and-drop support, IndexedDB persistence, and nested folder tree generation.',
     url: '/files',
@@ -78,6 +78,14 @@ const VERSIONS_DATA: HubVersion[] = [
     screenTarget: 'faq',
   },
   {
+    id: 'v5-docs',
+    badge: 'DOCS',
+    title: 'NBonline Documentation & Python Course 5.1',
+    status: 'online',
+    description: 'Official comprehensive 12-chapter Python curriculum, WASM runtime specifications, interactive recipes, and offline guides.',
+    url: '/docs/',
+  },
+  {
     id: 'v4',
     badge: '4.0',
     title: 'NBonline 4.0 (Legacy Playground)',
@@ -91,7 +99,7 @@ const VERSIONS_DATA: HubVersion[] = [
     title: 'NBonline 3.0 (Legacy Web Build)',
     status: 'online',
     description: 'The legacy 3.0 browser-based Python playground built with simplified CodeMirror widgets and native standard library coverage.',
-    url: 'https://nbonlinelatest.web.app',
+    url: 'https://nbonline-5.web.app/',
   },
   {
     id: 'v1',
@@ -236,6 +244,13 @@ export const HubScreen: React.FC<NavigationProps> = ({ onNavigate }) => {
               <BookOpen className="w-4 h-4" />
               <span>Open NBonline 2.0</span>
             </button>
+            <a
+              href="/docs/"
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border border-blue-500/30 transition-all"
+            >
+              <BookOpen className="w-4 h-4 text-blue-400" />
+              <span>Docs (/docs)</span>
+            </a>
             <button
               onClick={() => onNavigate('ide', 'morph')}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/10 transition-all"

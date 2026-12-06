@@ -44,6 +44,8 @@ import {
   Hash,
   HelpCircle,
   CornerDownLeft,
+  Code2,
+  Menu,
 } from 'lucide-react';
 import CodeMirror from '@uiw/react-codemirror';
 import { python } from '@codemirror/lang-python';
@@ -70,6 +72,7 @@ import {
   dbGetOpenFiles,
 } from '../lib/db';
 import { cellsToIpynbJson, ipynbJsonToCells } from '../lib/ipynbConverter';
+import { ansiToHtml } from '../lib/ansiParser';
 import {
   NOTEBOOK_TEMPLATES,
   NotebookTemplate,
@@ -110,11 +113,11 @@ const DEFAULT_CELLS: NotebookCell[] = [
   {
     id: 'cell-md-1',
     type: 'markdown',
-    content: `# 🚀 NBonline Notebook 5.0
+    content: `# 🚀 NBonline Notebook 5.1
 Interactive Python 3.11 environment running in your browser via **Pyodide WebAssembly**.
 
 - ⚡ **Zero Setup**: Preloaded with NumPy and Matplotlib. Install any package via **PIP** or \`%pip install <pkg>\`.
-- 💾 **Universal Auto-Save**: Real-time IndexedDB synchronization across \`/files\` and Notebook 5.0.
+- 💾 **Universal Auto-Save**: Real-time IndexedDB synchronization across \`/files\` and Notebook 5.1.
 - 🖱️ **Right-Click Context Menu**: Right-click anywhere or on any cell for quick actions.
 `,
   },
@@ -197,7 +200,7 @@ export const NotebookScreen: React.FC<NavigationProps> = ({ onNavigate, initialP
   const [notebookId, setNotebookId] = useState<string>(
     initialParams?.file || `nb_${Date.now()}`
   );
-  const [notebookTitle, setNotebookTitle] = useState('Untitled_Notebook_5.0');
+  const [notebookTitle, setNotebookTitle] = useState('Untitled_Notebook_5.1');
   const [cells, setCells] = useState<NotebookCell[]>(DEFAULT_CELLS);
   const [activeCellId, setActiveCellId] = useState<string | null>(null);
   const [executionIndex, setExecutionIndex] = useState(3);
@@ -414,7 +417,7 @@ export const NotebookScreen: React.FC<NavigationProps> = ({ onNavigate, initialP
       } else {
         // Seed first notebook
         const seedId = `nb_${Date.now()}`;
-        const seedTitle = 'Untitled_Notebook_5.0';
+        const seedTitle = 'Untitled_Notebook_5.1';
         setNotebookId(seedId);
         setNotebookTitle(seedTitle);
         setCells(DEFAULT_CELLS);
@@ -503,12 +506,12 @@ export const NotebookScreen: React.FC<NavigationProps> = ({ onNavigate, initialP
       {
         id: `cell_md_${Date.now()}`,
         type: 'markdown',
-        content: `# ${newTitle}\nCreated in **NBonline Notebook 5.0**.\nRun code with **Shift+Enter** or use the context menu.`,
+        content: `# ${newTitle}\nCreated in **NBonline Notebook 5.1**.\nRun code with **Shift+Enter** or use the context menu.`,
       },
       {
         id: `cell_code_${Date.now() + 1}`,
         type: 'code',
-        content: `# Write Python code here\nimport numpy as np\n\nprint("Hello from NBonline Notebook 5.0!")`,
+        content: `# Write Python code here\nimport numpy as np\n\nprint("Hello from NBonline Notebook 5.1!")`,
       },
     ];
 
@@ -1076,7 +1079,7 @@ print(json.dumps(vars_list))
         htmlContent += `<div>${c.content}</div>`;
       } else {
         htmlContent += `<pre><code>${c.content}</code></pre>`;
-        if (c.output) htmlContent += `<div class="output">${c.output}</div>`;
+        if (c.output) htmlContent += `<div class="output">${ansiToHtml(c.output, '#34d399')}</div>`;
       }
     });
     htmlContent += '</body></html>';
@@ -1626,7 +1629,7 @@ print(json.dumps(vars_list))
           <button
             onClick={() => onNavigate('settings', 'push', { tab: 'notebook', file: notebookId })}
             className="px-2.5 py-1.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/30 text-blue-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all shadow-[0_0_10px_rgba(59,130,246,0.15)]"
-            title="Notebook 5.0 Preferences (Ctrl+,)"
+            title="Notebook 5.1 Preferences (Ctrl+,)"
           >
             <Settings className="w-3.5 h-3.5 text-blue-400" />
             <span className="hidden sm:inline">Settings</span>
@@ -1662,7 +1665,7 @@ print(json.dumps(vars_list))
       {/* MAIN NOTEBOOK CANVAS & SIDE DRAWER */}
       <div className="flex-1 flex overflow-hidden relative">
         {/* Cells Stream */}
-        <main className="flex-1 overflow-y-auto p-3 sm:p-5 md:p-6 space-y-4 max-w-5xl mx-auto w-full">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-5 md:p-6 space-y-4 max-w-5xl mx-auto w-full pb-20 md:pb-6">
           <AnimatePresence mode="popLayout">
             {cells.map((cell, index) => (
               <NotebookCellCard
@@ -1727,133 +1730,363 @@ print(json.dumps(vars_list))
 
         {/* UNIFIED SIDE DRAWER (Variables & Snippets) */}
         {activeSidebarTab && (
-          <aside className="w-80 border-l border-white/10 bg-[#081910] flex flex-col justify-between shrink-0 overflow-hidden z-20 shadow-2xl">
-            {/* Sidebar Tab Header */}
-            <div className="p-3 border-b border-white/10 bg-black/40 flex items-center justify-between">
-              <div className="flex items-center gap-1 bg-black/50 p-0.5 rounded-lg border border-white/10">
+          <>
+            {/* Desktop Side Drawer */}
+            <aside className="hidden md:flex w-80 border-l border-white/10 bg-[#081910] flex-col justify-between shrink-0 overflow-hidden z-20 shadow-2xl">
+              {/* Sidebar Tab Header */}
+              <div className="p-3 border-b border-white/10 bg-black/40 flex items-center justify-between">
+                <div className="flex items-center gap-1 bg-black/50 p-0.5 rounded-lg border border-white/10">
+                  <button
+                    onClick={() => {
+                      setActiveSidebarTab('variables');
+                      refreshVariableInspector();
+                    }}
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                      activeSidebarTab === 'variables'
+                        ? 'bg-[#00e676] text-black shadow'
+                        : 'text-white/60 hover:text-white'
+                    }`}
+                  >
+                    <Variable className="w-3 h-3" />
+                    <span>Variables ({activeVariables.length})</span>
+                  </button>
+                  <button
+                    onClick={() => setActiveSidebarTab('snippets')}
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                      activeSidebarTab === 'snippets'
+                        ? 'bg-[#00e676] text-black shadow'
+                        : 'text-white/60 hover:text-white'
+                    }`}
+                  >
+                    <CodeXml className="w-3 h-3" />
+                    <span>Snippets</span>
+                  </button>
+                </div>
+
+                <button
+                  onClick={() => setActiveSidebarTab(null)}
+                  className="p-1 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  title="Close Side Panel"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Sidebar Body */}
+              <div className="flex-1 overflow-y-auto p-3 space-y-3">
+                {activeSidebarTab === 'variables' ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-[11px] text-white/50 px-1">
+                      <span>Global Memory State</span>
+                      <button
+                        onClick={refreshVariableInspector}
+                        className="text-[#00e676] hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" /> Refresh
+                      </button>
+                    </div>
+
+                    {activeVariables.length === 0 ? (
+                      <div className="p-6 text-center text-xs text-white/40 bg-black/30 rounded-xl border border-white/5 space-y-1">
+                        <Variable className="w-6 h-6 mx-auto text-white/20 mb-2" />
+                        <p className="font-semibold text-white/60">No Active Variables</p>
+                        <p className="text-[11px]">Run Python cells to inspect live globals.</p>
+                      </div>
+                    ) : (
+                      activeVariables.map((v) => (
+                        <div key={v.name} className="p-2.5 rounded-xl bg-black/40 border border-white/10 space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-mono font-bold text-[#00e676]">{v.name}</span>
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-white/60">
+                              {v.type}
+                            </span>
+                          </div>
+                          <div className="text-[11px] font-mono text-white/70 truncate">{v.value}</div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-white/40 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        placeholder="Search Python snippets..."
+                        value={snippetSearch}
+                        onChange={(e) => setSnippetSearch(e.target.value)}
+                        className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-[#00e676]"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      {CODE_SNIPPETS.filter(
+                        (s) =>
+                          !snippetSearch ||
+                          s.title.toLowerCase().includes(snippetSearch.toLowerCase()) ||
+                          s.category.toLowerCase().includes(snippetSearch.toLowerCase()) ||
+                          s.code.toLowerCase().includes(snippetSearch.toLowerCase())
+                      ).map((snippet) => (
+                        <div
+                          key={snippet.id}
+                          className="p-2.5 rounded-xl bg-black/40 border border-white/10 hover:border-[#00e676]/40 transition-all space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-white truncate">{snippet.title}</span>
+                            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#00e676]/10 text-[#00e676]">
+                              {snippet.category}
+                            </span>
+                          </div>
+                          <pre className="p-2 rounded bg-black/60 text-[10px] font-mono text-emerald-300/80 overflow-x-auto max-h-16">
+                            {snippet.code}
+                          </pre>
+                          <button
+                            onClick={() => handleInsertSnippet(snippet)}
+                            className="w-full py-1 rounded bg-white/10 hover:bg-[#00e676] hover:text-black font-semibold text-[10px] text-white transition-all cursor-pointer flex items-center justify-center gap-1"
+                          >
+                            <Plus className="w-3 h-3" />
+                            <span>Insert into Cell</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </aside>
+
+            {/* Mobile Full Screen Menu Overlay */}
+            <div
+              id="notebook-mobile-fullscreen-menu"
+              className="flex md:hidden fixed inset-0 z-50 bg-[#081910] flex-col w-full h-full overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200"
+            >
+              {/* Header */}
+              <div className="h-14 bg-black/60 border-b border-emerald-500/20 px-3.5 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-[#00e676]/20 text-[#00e676] border border-[#00e676]/30">
+                    {activeSidebarTab === 'variables' ? <Variable className="w-4 h-4" /> : <CodeXml className="w-4 h-4" />}
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+                      {activeSidebarTab === 'variables' ? 'Memory Variables' : 'Code Snippets'}
+                    </h3>
+                    <p className="text-[10px] text-white/50">
+                      {activeSidebarTab === 'variables' ? `${activeVariables.length} active in memory` : 'Ready-to-use Python blocks'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setActiveSidebarTab(null)}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#00e676] text-black text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+                  >
+                    <Code2 className="w-3.5 h-3.5" />
+                    <span>Back to Cells</span>
+                  </button>
+                  <button
+                    onClick={() => setActiveSidebarTab(null)}
+                    className="p-1.5 rounded-lg bg-white/10 text-white/70 hover:text-white cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Mobile Quick-switch tab strip */}
+              <div className="h-10 bg-black/40 border-b border-white/10 px-3 flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => {
                     setActiveSidebarTab('variables');
                     refreshVariableInspector();
                   }}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-                    activeSidebarTab === 'variables'
-                      ? 'bg-[#00e676] text-black shadow'
-                      : 'text-white/60 hover:text-white'
+                  className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    activeSidebarTab === 'variables' ? 'bg-[#00e676] text-black shadow' : 'text-white/60 hover:text-white'
                   }`}
                 >
-                  <Variable className="w-3 h-3" />
+                  <Variable className="w-3.5 h-3.5" />
                   <span>Variables ({activeVariables.length})</span>
                 </button>
                 <button
                   onClick={() => setActiveSidebarTab('snippets')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-                    activeSidebarTab === 'snippets'
-                      ? 'bg-[#00e676] text-black shadow'
-                      : 'text-white/60 hover:text-white'
+                  className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    activeSidebarTab === 'snippets' ? 'bg-[#00e676] text-black shadow' : 'text-white/60 hover:text-white'
                   }`}
                 >
-                  <CodeXml className="w-3 h-3" />
+                  <CodeXml className="w-3.5 h-3.5" />
                   <span>Snippets</span>
                 </button>
               </div>
 
-              <button
-                onClick={() => setActiveSidebarTab(null)}
-                className="p-1 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                title="Close Side Panel"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Sidebar Body */}
-            <div className="flex-1 overflow-y-auto p-3 space-y-3">
-              {activeSidebarTab === 'variables' ? (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-[11px] text-white/50 px-1">
-                    <span>Global Memory State</span>
-                    <button
-                      onClick={refreshVariableInspector}
-                      className="text-[#00e676] hover:underline flex items-center gap-1 cursor-pointer"
-                    >
-                      <RotateCcw className="w-3 h-3" /> Refresh
-                    </button>
-                  </div>
-
-                  {activeVariables.length === 0 ? (
-                    <div className="p-6 text-center text-xs text-white/40 bg-black/30 rounded-xl border border-white/5 space-y-1">
-                      <Variable className="w-6 h-6 mx-auto text-white/20 mb-2" />
-                      <p className="font-semibold text-white/60">No Active Variables</p>
-                      <p className="text-[11px]">Run Python cells to inspect live globals.</p>
-                    </div>
-                  ) : (
-                    activeVariables.map((v) => (
-                      <div key={v.name} className="p-2.5 rounded-xl bg-black/40 border border-white/10 space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-mono font-bold text-[#00e676]">{v.name}</span>
-                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-white/60">
-                            {v.type}
-                          </span>
-                        </div>
-                        <div className="text-[11px] font-mono text-white/70 truncate">{v.value}</div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-white/40 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      placeholder="Search Python snippets..."
-                      value={snippetSearch}
-                      onChange={(e) => setSnippetSearch(e.target.value)}
-                      className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-[#00e676]"
-                    />
-                  </div>
-
+              {/* Mobile Body */}
+              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                {activeSidebarTab === 'variables' ? (
                   <div className="space-y-2">
-                    {CODE_SNIPPETS.filter(
-                      (s) =>
-                        !snippetSearch ||
-                        s.title.toLowerCase().includes(snippetSearch.toLowerCase()) ||
-                        s.category.toLowerCase().includes(snippetSearch.toLowerCase()) ||
-                        s.code.toLowerCase().includes(snippetSearch.toLowerCase())
-                    ).map((snippet) => (
-                      <div
-                        key={snippet.id}
-                        className="p-2.5 rounded-xl bg-black/40 border border-white/10 hover:border-[#00e676]/40 transition-all space-y-1.5"
+                    <div className="flex items-center justify-between text-[11px] text-white/50 px-1">
+                      <span>Global Memory State</span>
+                      <button
+                        onClick={refreshVariableInspector}
+                        className="text-[#00e676] hover:underline flex items-center gap-1 cursor-pointer"
                       >
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-white truncate">{snippet.title}</span>
-                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#00e676]/10 text-[#00e676]">
-                            {snippet.category}
-                          </span>
-                        </div>
-                        <pre className="p-2 rounded bg-black/60 text-[10px] font-mono text-emerald-300/80 overflow-x-auto max-h-16">
-                          {snippet.code}
-                        </pre>
-                        <button
-                          onClick={() => handleInsertSnippet(snippet)}
-                          className="w-full py-1 rounded bg-white/10 hover:bg-[#00e676] hover:text-black font-semibold text-[10px] text-white transition-all cursor-pointer flex items-center justify-center gap-1"
-                        >
-                          <Plus className="w-3 h-3" />
-                          <span>Insert into Cell</span>
-                        </button>
+                        <RotateCcw className="w-3 h-3" /> Refresh
+                      </button>
+                    </div>
+
+                    {activeVariables.length === 0 ? (
+                      <div className="p-8 text-center text-xs text-white/40 bg-black/30 rounded-xl border border-white/5 space-y-2">
+                        <Variable className="w-8 h-8 mx-auto text-white/20 mb-2" />
+                        <p className="font-semibold text-white/60 text-sm">No Active Variables</p>
+                        <p className="text-xs">Run Python cells in the notebook to inspect live globals and variables.</p>
                       </div>
-                    ))}
+                    ) : (
+                      activeVariables.map((v) => (
+                        <div key={v.name} className="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-mono font-bold text-[#00e676] text-sm">{v.name}</span>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-white/60">
+                              {v.type}
+                            </span>
+                          </div>
+                          <div className="text-xs font-mono text-white/80 break-all">{v.value}</div>
+                        </div>
+                      ))
+                    )}
                   </div>
-                </div>
-              )}
+                ) : (
+                  <div className="space-y-3">
+                    <div className="relative">
+                      <Search className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        placeholder="Search Python snippets..."
+                        value={snippetSearch}
+                        onChange={(e) => setSnippetSearch(e.target.value)}
+                        className="w-full pl-9 pr-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-[#00e676]"
+                      />
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {CODE_SNIPPETS.filter(
+                        (s) =>
+                          !snippetSearch ||
+                          s.title.toLowerCase().includes(snippetSearch.toLowerCase()) ||
+                          s.category.toLowerCase().includes(snippetSearch.toLowerCase()) ||
+                          s.code.toLowerCase().includes(snippetSearch.toLowerCase())
+                      ).map((snippet) => (
+                        <div
+                          key={snippet.id}
+                          className="p-3 rounded-xl bg-black/40 border border-white/10 hover:border-[#00e676]/40 transition-all space-y-2"
+                        >
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-white">{snippet.title}</span>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#00e676]/10 text-[#00e676]">
+                              {snippet.category}
+                            </span>
+                          </div>
+                          <pre className="p-2.5 rounded bg-black/60 text-xs font-mono text-emerald-300/90 overflow-x-auto max-h-28">
+                            {snippet.code}
+                          </pre>
+                          <button
+                            onClick={() => {
+                              handleInsertSnippet(snippet);
+                              setActiveSidebarTab(null);
+                            }}
+                            className="w-full py-2 rounded-lg bg-[#00e676] text-black font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-98 shadow-sm"
+                          >
+                            <Plus className="w-3.5 h-3.5 text-black" />
+                            <span>Insert into Active Cell & Close</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-          </aside>
+          </>
         )}
       </div>
 
-      {/* MINIMAL BOTTOM STATUS BAR */}
-      <footer className="w-full h-6 border-t border-white/10 bg-[#06140d] px-3 flex items-center justify-between text-[10px] font-mono text-white/50 z-20 shrink-0 select-none">
+      {/* Mobile Bottom Mini Icons Bar */}
+      <nav
+        id="notebook-mobile-bottom-bar"
+        aria-label="Notebook Mobile Bar"
+        className="flex md:hidden fixed bottom-0 left-0 right-0 h-14 bg-[#081910]/98 backdrop-blur-xl border-t border-emerald-500/20 items-center justify-around px-2 z-40 select-none shadow-[0_-4px_24px_rgba(0,0,0,0.6)]"
+      >
+        <button
+          onClick={() => handleAddCell('code')}
+          className="flex flex-col items-center justify-center py-1 px-2 rounded-xl text-emerald-400 hover:text-white transition-all cursor-pointer active:scale-95"
+          title="Add Code Cell"
+        >
+          <Plus className="w-4 h-4 text-[#00e676]" />
+          <span className="text-[9px] font-medium mt-0.5">+ Code</span>
+        </button>
+
+        <button
+          onClick={() => handleAddCell('markdown')}
+          className="flex flex-col items-center justify-center py-1 px-2 rounded-xl text-blue-400 hover:text-white transition-all cursor-pointer active:scale-95"
+          title="Add Markdown Cell"
+        >
+          <FileText className="w-4 h-4 text-blue-400" />
+          <span className="text-[9px] font-medium mt-0.5">+ Text</span>
+        </button>
+
+        <button
+          onClick={handleRunAllCells}
+          className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl bg-[#00e676] text-black font-bold shadow-[0_0_12px_rgba(0,230,118,0.4)] active:scale-95 transition-all cursor-pointer"
+          title="Run All Cells"
+        >
+          <Play className="w-4 h-4 fill-black text-black" />
+          <span className="text-[9px] font-bold mt-0.5 leading-none">Run All</span>
+        </button>
+
+        <button
+          onClick={() => {
+            if (activeSidebarTab === 'variables') {
+              setActiveSidebarTab(null);
+            } else {
+              setActiveSidebarTab('variables');
+              refreshVariableInspector();
+            }
+          }}
+          className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all cursor-pointer active:scale-95 ${
+            activeSidebarTab === 'variables' ? 'text-[#00e676] bg-white/[0.08]' : 'text-zinc-400 hover:text-white'
+          }`}
+          title="Variables Inspector"
+        >
+          <Variable className="w-4 h-4" />
+          <span className="text-[9px] font-medium mt-0.5">Variables</span>
+        </button>
+
+        <button
+          onClick={() => {
+            if (activeSidebarTab === 'snippets') {
+              setActiveSidebarTab(null);
+            } else {
+              setActiveSidebarTab('snippets');
+            }
+          }}
+          className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all cursor-pointer active:scale-95 ${
+            activeSidebarTab === 'snippets' ? 'text-[#00e676] bg-white/[0.08]' : 'text-zinc-400 hover:text-white'
+          }`}
+          title="Code Snippets"
+        >
+          <CodeXml className="w-4 h-4" />
+          <span className="text-[9px] font-medium mt-0.5">Snippets</span>
+        </button>
+
+        <button
+          onClick={() => onNavigate('ide', 'morph')}
+          className="flex flex-col items-center justify-center py-1 px-2 rounded-xl text-zinc-400 hover:text-white transition-all cursor-pointer active:scale-95"
+          title="Switch to Monaco IDE"
+        >
+          <Code2 className="w-4 h-4 text-sky-400" />
+          <span className="text-[9px] font-medium mt-0.5">IDE</span>
+        </button>
+      </nav>
+
+      {/* MINIMAL BOTTOM STATUS BAR (Desktop) */}
+      <footer className="w-full h-6 border-t border-white/10 bg-[#06140d] px-3 hidden md:flex items-center justify-between text-[10px] font-mono text-white/50 z-20 shrink-0 select-none">
         <div className="flex items-center gap-3">
           <span>
             {cells.length} cells ({cells.filter((c) => c.type === 'code').length} code,{' '}
@@ -1956,7 +2189,7 @@ print(json.dumps(vars_list))
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <LayoutTemplate className="w-5 h-5 text-[#00e676]" />
-                Notebook 5.0 Starter Templates
+                Notebook 5.1 Starter Templates
               </h3>
               <button onClick={() => setIsTemplatesModalOpen(false)} className="text-white/40 hover:text-white">
                 <X className="w-4 h-4" />

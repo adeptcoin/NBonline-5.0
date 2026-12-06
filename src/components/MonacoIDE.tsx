@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Editor, { OnMount } from '@monaco-editor/react';
 import JSZip from 'jszip';
+import { ZipProgressModal, ZipStage } from './ZipProgressModal';
 import {
   FileItem,
   FolderItem,
@@ -30,12 +31,13 @@ import {
 } from '../lib/db';
 import { runPythonCode, subscribePyodideStatus, PyodideStatus } from '../lib/pyodideRunner';
 import { runJavaScriptCode } from '../lib/jsRunner';
-import { executeSqlQuery } from '../lib/sqlRunner';
+import { executeSqlQuery, formatSqlTable } from '../lib/sqlRunner';
 import { defineCustomMonacoThemes } from '../lib/editorThemes';
 import { processShellCommand } from '../lib/terminalShell';
 import { playKeyClick } from '../lib/soundSynthesizer';
 import { loadExtensions, saveExtensions } from '../lib/extensionsStore';
 import { NBLogo } from './NBLogo';
+import { AnsiRenderer } from '../lib/ansiParser';
 
 import {
   Terminal,
@@ -75,6 +77,13 @@ import {
   AlertTriangle,
   FileImage,
   Download,
+  Menu,
+  Code2,
+  SlidersHorizontal,
+  Layers,
+  LayoutGrid,
+  Plus,
+  ExternalLink,
 } from 'lucide-react';
 import { FileTypeIcon } from '../lib/icons';
 import { CommandPalette } from './CommandPalette';
@@ -98,6 +107,7 @@ import { JsonConverterModal } from './JsonConverterModal';
 import { ColorPaletteModal } from './ColorPaletteModal';
 import { ExportCodeModal } from './ExportCodeModal';
 import { ProblemsPanel } from './ProblemsPanel';
+import { WebPreviewPanel } from './WebPreviewPanel';
 import { runRealtimeLint, CodeDiagnostic } from '../lib/realtimeLinter';
 import {
   formatCodeWithExtensions,
@@ -107,12 +117,18 @@ import {
   isExtensionActive,
 } from '../lib/extensionFeatures';
 
-export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId, initialParams }) => {
+export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId, initialParams, embedded = false }) => {
   // File & Folder Workspace State
   const [files, setFiles] = useState<FileItem[]>([]);
   const [folders, setFolders] = useState<FolderItem[]>([]);
   const [activeTabId, setActiveTabId] = useState<string>(activeFileId || '');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth >= 768;
+    }
+    return true;
+  });
+  const [isMobileMoreOpen, setIsMobileMoreOpen] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<
     'files' | 'search' | 'git' | 'extensions' | 'sql' | 'challenges' | 'scratchpad' | 'settings'
   >('files');
@@ -155,8 +171,25 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
   const [isJsonConverterOpen, setIsJsonConverterOpen] = useState(false);
   const [isColorPaletteOpen, setIsColorPaletteOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [zipProgress, setZipProgress] = useState<{
+    isOpen: boolean;
+    title: string;
+    stage: ZipStage;
+    percent: number;
+    currentFile?: string;
+    totalFiles?: number;
+    processedFiles?: number;
+    downloadFileName?: string;
+    errorMessage?: string | null;
+  }>({
+    isOpen: false,
+    title: 'Exporting Workspace Files (.zip)',
+    stage: 'preparing',
+    percent: 0,
+  });
 
   const [activeBottomTab, setActiveBottomTab] = useState<'terminal' | 'preview' | 'markdown' | 'problems'>('terminal');
+  const [selectedPreviewHtmlFileId, setSelectedPreviewHtmlFileId] = useState<string>('');
   const [diagnostics, setDiagnostics] = useState<CodeDiagnostic[]>([]);
 
   // Terminal & Shell State
@@ -205,6 +238,20 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
     content: '# Initializing...',
   };
 
+  const isMarkdownFile = (file?: FileItem | null): boolean => {
+    if (!file) return false;
+    const name = (file.name || '').toLowerCase();
+    return (
+      file.language === 'markdown' ||
+      name.endsWith('.md') ||
+      name.endsWith('.markdown') ||
+      name.endsWith('.mdown') ||
+      name.endsWith('.mkd')
+    );
+  };
+
+  const isCurrentActiveMarkdown = isMarkdownFile(activeFile);
+
   // Real-time Extension Calculations
   const allTodos = React.useMemo(() => {
     return isExtensionActive(extensions, 'ext_todo_highlight') ? extractTodoItems(files) : [];
@@ -246,9 +293,17 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
   }, [initialParams]);
 
   useEffect(() => {
+    if (initialParams?.tab === 'preview') {
+      setActiveBottomTab('preview');
+      setIsTerminalMinimized(false);
+    } else if (initialParams?.tab === 'markdown') {
+      setActiveBottomTab('markdown');
+      setIsTerminalMinimized(false);
+    }
     if (initialParams?.file) {
       setActiveTabId(initialParams.file);
       dbSaveLastOpenedFile(initialParams.file);
+      setSelectedPreviewHtmlFileId(initialParams.file);
     }
   }, [initialParams]);
 
@@ -321,6 +376,11 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
       if ((e.ctrlKey || e.metaKey) && e.key === '`') {
         e.preventDefault();
         setIsTerminalMinimized((prev) => !prev);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        setActiveBottomTab('markdown');
+        setIsTerminalMinimized(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -494,15 +554,13 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
     }
 
     const updated = files.map((f) =>
-      f.id === activeFile.id ? { ...f, content: value, isModified: true } : f
+      f.id === activeFile.id ? { ...f, content: value, isModified: true, updatedAt: Date.now() } : f
     );
     setFiles(updated);
 
-    if (settings.autoSave) {
-      const fileToSave = updated.find((f) => f.id === activeFile.id);
-      if (fileToSave) {
-        dbSaveFile(fileToSave);
-      }
+    const fileToSave = updated.find((f) => f.id === activeFile.id);
+    if (fileToSave) {
+      dbSaveFile(fileToSave);
     }
   };
 
@@ -530,7 +588,12 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
       name: trimmedName,
       folderId,
       language: lang,
-      content: lang === 'python' ? '# Python script\n' : '',
+      content:
+        lang === 'python'
+          ? '# Python script\n'
+          : lang === 'markdown'
+          ? '# Markdown Document\n\nWelcome to real-time markdown preview in **NBonline**!\n\n- [x] Live formatting\n- [x] GitHub-flavored Markdown\n'
+          : '',
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
@@ -538,6 +601,29 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
     const updated = [...files, newFile];
     setFiles(updated);
     setActiveTabId(newFile.id);
+    await dbSaveFile(newFile);
+    appendLog('success', `Created file "${newFile.name}".`);
+  };
+
+  const handleCreateFileWithContent = async (name: string, content: string, language: string) => {
+    const trimmedName = name.trim();
+    if (!trimmedName) return;
+
+    const newFile: FileItem = {
+      id: 'file_' + Date.now(),
+      name: trimmedName,
+      language: language as SupportedLanguage,
+      content,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+
+    const updated = [...files, newFile];
+    setFiles(updated);
+    setActiveTabId(newFile.id);
+    if (language === 'html' || trimmedName.endsWith('.html')) {
+      setSelectedPreviewHtmlFileId(newFile.id);
+    }
     await dbSaveFile(newFile);
     appendLog('success', `Created file "${newFile.name}".`);
   };
@@ -560,10 +646,29 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
   };
 
   const handleRenameFile = async (id: string, newName: string) => {
-    const updated = files.map((f) => (f.id === id ? { ...f, name: newName, updatedAt: Date.now() } : f));
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    const ext = trimmed.split('.').pop()?.toLowerCase() || '';
+    let lang: SupportedLanguage = 'python';
+    if (ext === 'js') lang = 'javascript';
+    else if (ext === 'ts') lang = 'typescript';
+    else if (ext === 'html' || ext === 'htm') lang = 'html';
+    else if (ext === 'css') lang = 'css';
+    else if (ext === 'json') lang = 'json';
+    else if (ext === 'md' || ext === 'markdown') lang = 'markdown';
+    else if (ext === 'sql') lang = 'sql';
+    else if (ext === 'cpp' || ext === 'c') lang = 'cpp';
+    else if (ext === 'rs') lang = 'rust';
+
+    const updated = files.map((f) =>
+      f.id === id ? { ...f, name: trimmed, language: lang, updatedAt: Date.now() } : f
+    );
     setFiles(updated);
     const target = updated.find((f) => f.id === id);
-    if (target) await dbSaveFile(target);
+    if (target) {
+      await dbSaveFile(target);
+      appendLog('success', `Renamed file to "${target.name}".`);
+    }
   };
 
   const handleRenameFolder = async (id: string, newName: string) => {
@@ -650,20 +755,80 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
   };
 
   const handleExportWorkspaceZip = async () => {
-    const zip = new JSZip();
-    files.forEach((f) => {
-      zip.file(f.name, f.content);
+    const downloadFileName = `nbonline_workspace_${Date.now()}.zip`;
+    setZipProgress({
+      isOpen: true,
+      title: 'Packaging Project Workspace (.zip)',
+      stage: 'preparing',
+      percent: 15,
+      currentFile: 'Collecting project workspace files...',
+      totalFiles: files.length,
+      processedFiles: 0,
+      downloadFileName,
+      errorMessage: null,
     });
 
-    const content = await zip.generateAsync({ type: 'blob' });
-    const url = URL.createObjectURL(content);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `nbonline_workspace_${Date.now()}.zip`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    appendLog('success', 'Workspace exported as .ZIP archive.');
+    try {
+      const zip = new JSZip();
+      files.forEach((f, idx) => {
+        zip.file(f.name, f.content);
+        setZipProgress((prev) => ({
+          ...prev,
+          percent: Math.round(15 + ((idx + 1) / files.length) * 20),
+          currentFile: f.name,
+          processedFiles: idx + 1,
+        }));
+      });
+
+      setZipProgress((prev) => ({
+        ...prev,
+        stage: 'compressing',
+        percent: 38,
+        currentFile: 'Initiating DEFLATE compression...',
+      }));
+
+      const content = await zip.generateAsync(
+        {
+          type: 'blob',
+          compression: 'DEFLATE',
+          compressionOptions: { level: 6 },
+        },
+        (metadata) => {
+          setZipProgress((prev) => ({
+            ...prev,
+            stage: 'compressing',
+            percent: Math.min(99, Math.round(38 + (metadata.percent * 0.6))),
+            currentFile: metadata.currentFile || 'Compressing project archive...',
+          }));
+        }
+      );
+
+      setZipProgress((prev) => ({
+        ...prev,
+        stage: 'ready',
+        percent: 100,
+        currentFile: 'Compression completed',
+      }));
+
+      const url = URL.createObjectURL(content);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = downloadFileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      appendLog('success', `Workspace exported as ${downloadFileName}`);
+    } catch (err: any) {
+      console.error('Workspace export ZIP error:', err);
+      const msg = err?.message || 'Failed to export workspace archive';
+      setZipProgress((prev) => ({
+        ...prev,
+        stage: 'error',
+        errorMessage: msg,
+      }));
+      appendLog('error', `Export failed: ${msg}`);
+    }
   };
 
   const handleImportWorkspace = async (jsonData: string) => {
@@ -855,6 +1020,17 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
     appendLog('success', `Loaded problem "${challenge.title}" into editor.`);
   };
 
+  useEffect(() => {
+    const onLoadChallenge = (e: Event) => {
+      const challenge = (e as CustomEvent<ChallengeProblem>).detail;
+      if (challenge && challenge.id) {
+        handleLoadChallengeToEditor(challenge);
+      }
+    };
+    window.addEventListener('nbonline-load-challenge', onLoadChallenge);
+    return () => window.removeEventListener('nbonline-load-challenge', onLoadChallenge);
+  });
+
   const handleInsertSnippet = (snippet: string) => {
     if (editorRef.current) {
       const editor = editorRef.current;
@@ -924,19 +1100,19 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
         appendLog('success', `✔ JavaScript execution finished.`);
       } else if (activeFile.language === 'sql') {
         const results = await executeSqlQuery(activeFile.content);
-        results.forEach((r) => {
-          appendLog('success', `Table Result (${r.values.length} rows, ${r.executionTimeMs}ms):`);
-          appendLog('stdout', r.columns.join(' | '));
-          r.values.slice(0, 10).forEach((row) => {
-            appendLog('stdout', row.join(' | '));
-          });
+        results.forEach((r, idx) => {
+          appendLog('success', `✔ Query ${idx + 1} finished in ${r.executionTimeMs}ms (${r.values.length} rows, ${r.rowsAffected || 0} modified):`);
+          const tableStr = formatSqlTable(r, 'box');
+          appendLog('stdout', tableStr);
         });
       } else if (activeFile.language === 'markdown') {
         setActiveBottomTab('markdown');
         appendLog('markdown', activeFile.content);
-      } else if (activeFile.language === 'html') {
+      } else if (activeFile.language === 'html' || activeFile.name.toLowerCase().endsWith('.html')) {
+        setSelectedPreviewHtmlFileId(activeFile.id);
         setActiveBottomTab('preview');
-        appendLog('success', 'Loaded HTML preview into live web view.');
+        setIsTerminalMinimized(false);
+        appendLog('success', `Loaded "${activeFile.name}" into live web preview.`);
       } else {
         appendLog('stdout', activeFile.content);
       }
@@ -1110,18 +1286,6 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
     }
   };
 
-  const getPreviewHtml = () => {
-    const htmlFile = files.find((f) => f.language === 'html' || f.name.endsWith('.html'));
-    const cssFile = files.find((f) => f.language === 'css' || f.name.endsWith('.css'));
-    const jsFile = files.find((f) => f.language === 'javascript' || f.name.endsWith('.js'));
-
-    const htmlContent = htmlFile ? htmlFile.content : '<h1>No HTML file found</h1>';
-    const cssContent = cssFile ? `<style>${cssFile.content}</style>` : '';
-    const jsContent = jsFile ? `<script>${jsFile.content}</script>` : '';
-
-    return `<!DOCTYPE html><html><head>${cssContent}</head><body>${htmlContent}${jsContent}</body></html>`;
-  };
-
   const paletteActions: CommandPaletteAction[] = [
     {
       id: 'run-code',
@@ -1223,6 +1387,38 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
       },
     },
     {
+      id: 'open-markdown-preview',
+      title: 'Markdown: Open Realtime Markdown Preview',
+      category: 'View',
+      icon: 'article',
+      shortcut: 'Ctrl+Shift+M',
+      action: () => {
+        setActiveBottomTab('markdown');
+        setIsTerminalMinimized(false);
+      },
+    },
+    {
+      id: 'open-web-preview',
+      title: 'Web: Open Live HTML Preview & Inspector',
+      category: 'View',
+      icon: 'public',
+      shortcut: 'Ctrl+Shift+V',
+      action: () => {
+        setActiveBottomTab('preview');
+        setIsTerminalMinimized(false);
+      },
+    },
+    {
+      id: 'reload-web-preview',
+      title: 'Web: Reload HTML Preview Frame',
+      category: 'View',
+      icon: 'refresh',
+      action: () => {
+        setActiveBottomTab('preview');
+        setIsTerminalMinimized(false);
+      },
+    },
+    {
       id: 'open-scratchpad',
       title: 'Open Scratchpad & Code Snippets',
       category: 'View',
@@ -1240,6 +1436,13 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
       action: () => {
         handleExportWorkspaceZip();
       },
+    },
+    {
+      id: 'open-os-desktop',
+      title: 'Open NBonline OS Desktop & Linux VM (/desktop)',
+      category: 'Navigation',
+      icon: 'desktop_windows',
+      action: () => onNavigate('desktop', 'morph'),
     },
     {
       id: 'open-files-manager',
@@ -1285,8 +1488,138 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
     },
   ];
 
+  type SidebarTab = 'files' | 'search' | 'git' | 'extensions' | 'sql' | 'challenges' | 'scratchpad' | 'settings';
+
+  const mobileNavItems: {
+    id: SidebarTab;
+    label: string;
+    icon: any;
+    title: string;
+    subtitle: string;
+  }[] = [
+    { id: 'files', label: 'Files', icon: Folder, title: 'Workspace Explorer', subtitle: `${files.length} files in workspace` },
+    { id: 'search', label: 'Search', icon: Search, title: 'Search in Workspace', subtitle: 'Find & replace text' },
+    { id: 'git', label: 'Git', icon: GitCommit, title: 'Source Control (Git)', subtitle: `Branch: ${currentBranch}` },
+    { id: 'extensions', label: 'Plugins', icon: Blocks, title: 'Extensions', subtitle: 'Marketplace tools & themes' },
+    { id: 'sql', label: 'SQL', icon: Database, title: 'SQL Studio & Workbench', subtitle: 'SQLite WASM database' },
+    { id: 'challenges', label: 'LeetCode', icon: Gamepad2, title: 'Algorithm Challenges', subtitle: 'Practice coding challenges' },
+    { id: 'scratchpad', label: 'Notes', icon: FileEdit, title: 'Scratchpad & Notes', subtitle: 'Snippets & quick scratchpad' },
+    { id: 'settings', label: 'Config', icon: Settings, title: 'Editor Preferences', subtitle: 'Themes, fonts & keymaps' },
+  ];
+
+  const getActiveTabMeta = (tab: SidebarTab) => {
+    return (
+      mobileNavItems.find((item) => item.id === tab) || {
+        id: 'files' as SidebarTab,
+        label: 'Files',
+        icon: Folder,
+        title: 'Explorer',
+        subtitle: 'Workspace',
+      }
+    );
+  };
+
+  const renderSidebarContent = (isMobile: boolean = false) => {
+    switch (sidebarTab) {
+      case 'files':
+        return (
+          <FileExplorer
+            files={files}
+            folders={folders}
+            activeFileId={activeTabId}
+            onSelectFile={(id) => {
+              setActiveTabId(id);
+              if (isMobile) setIsSidebarOpen(false);
+            }}
+            onCreateFile={handleCreateFile}
+            onCreateFolder={handleCreateFolder}
+            onRenameFile={handleRenameFile}
+            onRenameFolder={handleRenameFolder}
+            onDeleteFile={handleDeleteFile}
+            onDeleteFolder={handleDeleteFolder}
+            onDuplicateFile={handleDuplicateFile}
+            onUploadFiles={handleUploadFiles}
+            onExportWorkspace={handleExportWorkspaceZip}
+            onImportWorkspace={handleImportWorkspace}
+            onOpenFilesManager={() => onNavigate('files', 'morph')}
+            onOpenNotebook={() => onNavigate('notebook', 'morph')}
+            onOpenTerminal={() => onNavigate('terminal', 'morph')}
+          />
+        );
+      case 'search':
+        return (
+          <SearchPanel
+            files={files}
+            onSelectFile={(id) => {
+              setActiveTabId(id);
+              if (isMobile) setIsSidebarOpen(false);
+            }}
+            onReplaceInFiles={handleReplaceInFiles}
+          />
+        );
+      case 'git':
+        return (
+          <GitPanel
+            files={files}
+            currentBranch={currentBranch}
+            onBranchChange={(b) => setCurrentBranch(b)}
+            onSelectFile={(id) => {
+              setActiveTabId(id);
+              if (isMobile) setIsSidebarOpen(false);
+            }}
+            onShowDiff={(f) => {
+              setDiffFile(f);
+              if (isMobile) setIsSidebarOpen(false);
+            }}
+          />
+        );
+      case 'extensions':
+        return (
+          <ExtensionsPanel
+            extensions={extensions}
+            onToggleExtension={handleToggleExtension}
+            onInstallExtension={handleInstallExtension}
+            onLaunchExtensionAction={handleLaunchExtensionAction}
+          />
+        );
+      case 'sql':
+        return <SqlStudioPanel />;
+      case 'challenges':
+        return (
+          <ChallengePanel
+            onLoadProblemToEditor={(prob) => {
+              handleLoadChallengeToEditor(prob);
+              if (isMobile) setIsSidebarOpen(false);
+            }}
+          />
+        );
+      case 'scratchpad':
+        return (
+          <ScratchpadPanel
+            onInsertSnippetToEditor={(snip) => {
+              handleInsertSnippet(snip);
+              if (isMobile) setIsSidebarOpen(false);
+            }}
+          />
+        );
+      case 'settings':
+        return (
+          <SettingsPanel
+            settings={settings}
+            onUpdateSettings={handleUpdateSettings}
+            onOpenLegal={(tab) => setLegalModalTab(tab || 'terms')}
+            onExportAllZip={handleExportWorkspaceZip}
+            isExpanded={isSettingsExpanded}
+            onToggleExpand={() => setIsSettingsExpanded(!isSettingsExpanded)}
+          />
+        );
+      default:
+        return null;
+    }
+  };
+
   return (
-    <div className="flex flex-col h-screen w-screen bg-[#181818] text-[#cccccc] font-sans select-none overflow-hidden">
+    <div className={`flex flex-col ${embedded ? 'h-full w-full' : 'h-screen w-screen'} bg-[#181818] text-[#cccccc] font-sans select-none overflow-hidden`}>
       {/* Top Application Bar */}
       <header className="h-9 bg-[#1e1e1e] border-b border-[#2b2b2b] flex items-center justify-between px-3 shrink-0 text-xs select-none">
         {/* Left branding & menu */}
@@ -1346,6 +1679,18 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
 
         {/* Right Action Buttons */}
         <div className="flex items-center gap-2">
+          {/* NBonline OS Desktop Switcher */}
+          {!embedded && (
+            <button
+              onClick={() => onNavigate('desktop', 'morph')}
+              className="px-2.5 py-1 rounded bg-[#a855f7]/20 hover:bg-[#a855f7]/30 border border-[#a855f7]/40 text-[#d8b4fe] font-medium text-[11px] flex items-center gap-1.5 cursor-pointer transition-all shadow-xs"
+              title="Switch to NBonline OS Desktop Mode (Real Linux Kernel VM & Floating Windows)"
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">OS Desktop</span>
+            </button>
+          )}
+
           {/* Universal Files Manager Switcher */}
           <button
             onClick={() => onNavigate('files', 'morph')}
@@ -1398,10 +1743,10 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
           <button
             onClick={() => onNavigate('changelog')}
             className="px-2 py-1 text-[11px] font-semibold text-indigo-300 hover:text-indigo-200 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 rounded transition-colors flex items-center gap-1 cursor-pointer"
-            title="View What's New in v5.1"
+            title="View What's New in v5.11"
           >
             <Sparkles className="w-3 h-3 text-indigo-400" />
-            <span className="hidden sm:inline">v5.1</span>
+            <span className="hidden sm:inline">v5.11</span>
           </button>
 
           <button
@@ -1415,9 +1760,9 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
       </header>
 
       {/* Main IDE Body */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left Activity Bar */}
-        <div className="w-12 bg-[#1e1e1e] border-r border-[#2b2b2b] flex flex-col items-center py-2 gap-1.5 shrink-0 z-20 select-none">
+      <div className="flex-1 flex overflow-hidden relative">
+        {/* Left Activity Bar (Desktop Only) */}
+        <div className="hidden md:flex w-12 bg-[#181818] border-r border-[#2b2b2b] flex-col items-center py-2 gap-1.5 shrink-0 z-20 select-none">
           <button
             onClick={() => {
               if (isSidebarOpen && sidebarTab === 'files') {
@@ -1599,100 +1944,148 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
           </div>
         </div>
 
-        {/* Collapsible / Expandable Sidebar Drawer Panel */}
+        {/* Mobile Bottom Mini Icons Bar */}
+        <nav
+          id="monaco-mobile-bottom-bar"
+          aria-label="Mobile Navigation Bar"
+          className="flex md:hidden fixed bottom-0 left-0 right-0 h-14 bg-[#141414]/98 backdrop-blur-xl border-t border-[#2a2a2a] items-center justify-around px-1 z-40 select-none shadow-[0_-4px_24px_rgba(0,0,0,0.6)]"
+        >
+          {mobileNavItems.map((item) => {
+            const IconComp = item.icon;
+            const isActive = isSidebarOpen && sidebarTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  if (isSidebarOpen && sidebarTab === item.id) {
+                    setIsSidebarOpen(false);
+                  } else {
+                    setSidebarTab(item.id);
+                    setIsSidebarOpen(true);
+                  }
+                }}
+                className={`relative flex flex-col items-center justify-center py-1 px-1.5 min-w-[38px] rounded-xl transition-all cursor-pointer active:scale-90 ${
+                  isActive
+                    ? 'text-[#38bdf8] bg-white/[0.08]'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+                title={item.title}
+              >
+                {isActive && (
+                  <span className="absolute -top-1 w-5 h-0.5 rounded-full bg-[#38bdf8] shadow-[0_0_8px_#38bdf8]" />
+                )}
+                <IconComp className="w-4 h-4" />
+                <span className="text-[9px] font-medium tracking-tight mt-0.5 leading-none">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+
+          {/* More Actions button */}
+          <button
+            onClick={() => setIsMobileMoreOpen(true)}
+            className={`relative flex flex-col items-center justify-center py-1 px-1.5 min-w-[38px] rounded-xl transition-all cursor-pointer active:scale-90 ${
+              isMobileMoreOpen ? 'text-[#00e676] bg-white/[0.08]' : 'text-zinc-400 hover:text-white'
+            }`}
+            title="More Utilities & Hub"
+          >
+            <Menu className="w-4 h-4" />
+            <span className="text-[9px] font-medium tracking-tight mt-0.5 leading-none">More</span>
+          </button>
+        </nav>
+
+        {/* Desktop Collapsible / Expandable Sidebar Drawer Panel */}
         {isSidebarOpen && (
-          <>
-            {/* Mobile Backdrop overlay */}
-            <div
-              className="fixed inset-0 bg-black/60 z-30 sm:hidden backdrop-blur-xs"
-              onClick={() => setIsSidebarOpen(false)}
-            />
-            <aside
-              style={{
-                width:
-                  sidebarTab === 'settings' && isSettingsExpanded
-                    ? '560px'
-                    : sidebarTab === 'sql' || sidebarTab === 'extensions'
-                    ? '340px'
-                    : '280px',
-              }}
-              className="bg-[#181818] border-r border-[#2b2b2b] flex flex-col shrink-0 transition-all duration-150 relative z-40 max-sm:fixed max-sm:inset-y-0 max-sm:left-12 max-sm:z-40 max-sm:shadow-2xl"
-            >
-            {sidebarTab === 'files' && (
-              <FileExplorer
-                files={files}
-                folders={folders}
-                activeFileId={activeTabId}
-                onSelectFile={(id) => setActiveTabId(id)}
-                onCreateFile={handleCreateFile}
-                onCreateFolder={handleCreateFolder}
-                onRenameFile={handleRenameFile}
-                onRenameFolder={handleRenameFolder}
-                onDeleteFile={handleDeleteFile}
-                onDeleteFolder={handleDeleteFolder}
-                onDuplicateFile={handleDuplicateFile}
-                onUploadFiles={handleUploadFiles}
-                onExportWorkspace={handleExportWorkspaceZip}
-                onImportWorkspace={handleImportWorkspace}
-                onOpenFilesManager={() => onNavigate('files', 'morph')}
-                onOpenNotebook={() => onNavigate('notebook', 'morph')}
-                onOpenTerminal={() => onNavigate('terminal', 'morph')}
-              />
-            )}
-
-            {sidebarTab === 'search' && (
-              <SearchPanel
-                files={files}
-                onSelectFile={(id) => setActiveTabId(id)}
-                onReplaceInFiles={handleReplaceInFiles}
-              />
-            )}
-
-            {sidebarTab === 'git' && (
-              <GitPanel
-                files={files}
-                currentBranch={currentBranch}
-                onBranchChange={(b) => setCurrentBranch(b)}
-                onSelectFile={(id) => setActiveTabId(id)}
-                onShowDiff={(f) => setDiffFile(f)}
-              />
-            )}
-
-            {sidebarTab === 'extensions' && (
-              <ExtensionsPanel
-                extensions={extensions}
-                onToggleExtension={handleToggleExtension}
-                onInstallExtension={handleInstallExtension}
-                onLaunchExtensionAction={handleLaunchExtensionAction}
-              />
-            )}
-
-            {sidebarTab === 'sql' && <SqlStudioPanel />}
-
-            {sidebarTab === 'challenges' && (
-              <ChallengePanel onLoadProblemToEditor={handleLoadChallengeToEditor} />
-            )}
-
-            {sidebarTab === 'scratchpad' && (
-              <ScratchpadPanel onInsertSnippetToEditor={handleInsertSnippet} />
-            )}
-
-            {sidebarTab === 'settings' && (
-              <SettingsPanel
-                settings={settings}
-                onUpdateSettings={handleUpdateSettings}
-                onOpenLegal={(tab) => setLegalModalTab(tab || 'terms')}
-                onExportAllZip={handleExportWorkspaceZip}
-                isExpanded={isSettingsExpanded}
-                onToggleExpand={() => setIsSettingsExpanded(!isSettingsExpanded)}
-              />
-            )}
+          <aside
+            style={{
+              width:
+                sidebarTab === 'settings' && isSettingsExpanded
+                  ? '560px'
+                  : sidebarTab === 'sql' || sidebarTab === 'extensions'
+                  ? '340px'
+                  : '280px',
+            }}
+            className="hidden md:flex bg-[#181818] border-r border-[#2b2b2b] flex-col shrink-0 transition-all duration-150 relative z-30"
+          >
+            {renderSidebarContent(false)}
           </aside>
-        </>
-      )}
+        )}
+
+        {/* Mobile Full Screen Menu Overlay (Opens when tapping any mini icon on mobile) */}
+        {isSidebarOpen && (
+          <div
+            id="mobile-fullscreen-menu"
+            className="flex md:hidden fixed inset-0 z-50 bg-[#141414] flex-col w-full h-full animate-in fade-in slide-in-from-bottom-3 duration-200"
+          >
+            {/* Mobile Full Screen Header */}
+            <div className="h-14 bg-[#1a1a1a] border-b border-[#2d2d2d] px-3.5 flex items-center justify-between shrink-0 select-none shadow-md">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-[#007acc]/20 text-[#38bdf8] border border-[#007acc]/35 flex items-center justify-center shrink-0 shadow-xs">
+                  {(() => {
+                    const MetaIcon = getActiveTabMeta(sidebarTab).icon;
+                    return <MetaIcon className="w-4 h-4" />;
+                  })()}
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-xs font-bold text-white tracking-wide uppercase truncate">
+                    {getActiveTabMeta(sidebarTab).title}
+                  </h2>
+                  <p className="text-[10px] text-zinc-400 truncate">
+                    {getActiveTabMeta(sidebarTab).subtitle}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={() => setIsSidebarOpen(false)}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#007acc] hover:bg-[#006bb3] active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+                >
+                  <Code2 className="w-3.5 h-3.5" />
+                  <span>Back to Code</span>
+                </button>
+                <button
+                  onClick={() => setIsSidebarOpen(false)}
+                  className="p-1.5 rounded-lg bg-[#272727] hover:bg-[#333333] text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                  title="Close Menu"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Mobile Tab Quick-Switcher Strip */}
+            <div className="h-10 bg-[#161616] border-b border-[#262626] px-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+              {mobileNavItems.map((item) => {
+                const IconComp = item.icon;
+                const isActive = sidebarTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setSidebarTab(item.id)}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium shrink-0 flex items-center gap-1.5 transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-[#252526] text-[#38bdf8] border border-[#007acc]/50 shadow-xs'
+                        : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
+                    }`}
+                  >
+                    <IconComp className="w-3.5 h-3.5" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Full Screen Menu Content Body */}
+            <div className="flex-1 overflow-y-auto flex flex-col min-h-0 bg-[#181818]">
+              {renderSidebarContent(true)}
+            </div>
+          </div>
+        )}
 
         {/* Center & Lower Pane */}
-        <div className="flex-1 flex flex-col min-w-0 bg-[#1e1e1e]">
+        <div className="flex-1 flex flex-col min-w-0 bg-[#1e1e1e] pb-14 md:pb-0">
           {/* File Tabs Bar */}
           <div className="h-8 bg-[#2d2d2d] border-b border-[#2b2b2b] flex items-center overflow-x-auto no-scrollbar shrink-0">
             {files.map((file) => (
@@ -1721,7 +2114,20 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
               </div>
             ))}
 
-            <div className="ml-auto pr-2 flex items-center">
+            <div className="ml-auto pr-2 flex items-center gap-2">
+              {isCurrentActiveMarkdown && (
+                <button
+                  onClick={() => {
+                    setActiveBottomTab('markdown');
+                    setIsTerminalMinimized(false);
+                  }}
+                  className="px-2 py-0.5 rounded bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 hover:text-white transition-colors cursor-pointer text-[11px] font-mono flex items-center gap-1.5"
+                  title="Open live Markdown preview for active file (Ctrl+Shift+M)"
+                >
+                  <FileText className="w-3.5 h-3.5 text-purple-400" />
+                  <span>Preview Markdown</span>
+                </button>
+              )}
               <button
                 onClick={() => setIsExportModalOpen(true)}
                 className="px-2 py-0.5 rounded text-[#888888] hover:text-white hover:bg-[#383838] transition-colors cursor-pointer text-[11px] font-mono flex items-center gap-1"
@@ -1847,9 +2253,17 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
                       ? 'bg-[#1e1e1e] text-white font-semibold'
                       : 'text-[#858585] hover:text-white'
                   }`}
+                  title={
+                    isCurrentActiveMarkdown
+                      ? `Markdown preview active: ${activeFile.name}`
+                      : 'Markdown live preview (open a .md file to render)'
+                  }
                 >
                   <FileText className="w-3.5 h-3.5 text-[#a78bfa]" />
                   <span>MARKDOWN LIVE</span>
+                  {isCurrentActiveMarkdown && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#a78bfa] animate-pulse" title="Active file is markdown" />
+                  )}
                 </button>
 
                 <button
@@ -1943,7 +2357,7 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
                                 </div>
                               ) : log.type === 'stderr' || log.type === 'error' ? (
                                 <div className="bg-[#450a0a]/30 border-l-2 border-[#ef4444] pl-2.5 py-1 text-[#fca5a5] whitespace-pre-wrap font-mono text-[12px]">
-                                  {log.text}
+                                  <AnsiRenderer text={log.text} defaultColor="#fca5a5" />
                                 </div>
                               ) : (
                                 <span
@@ -1962,7 +2376,18 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
                                   {log.type === 'input-response' && (
                                     <CornerDownRight className="w-3 h-3 text-[#60a5fa] inline mr-1" />
                                   )}
-                                  {log.text}
+                                  <AnsiRenderer
+                                    text={log.text}
+                                    defaultColor={
+                                      log.type === 'stdout'
+                                        ? '#cccccc'
+                                        : log.type === 'success'
+                                        ? '#4edea3'
+                                        : log.type === 'cmd'
+                                        ? '#38bdf8'
+                                        : undefined
+                                    }
+                                  />
                                 </span>
                               )}
                             </div>
@@ -2028,35 +2453,103 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
                 )}
 
                 {activeBottomTab === 'markdown' && (
-                  <div className="flex-1 flex flex-col overflow-hidden bg-[#0d1117] p-4 custom-scrollbar overflow-y-auto">
-                    <div className="max-w-4xl mx-auto w-full">
-                      <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#30363d] text-[11px] text-[#8b949e]">
-                        <div className="flex items-center gap-2">
-                          <Sparkles className="w-3.5 h-3.5 text-[#58a6ff]" />
-                          <span className="font-semibold text-[#c9d1d9]">Realtime Markdown Autorender</span>
-                          <span className="text-[#8b949e]">({activeFile.name})</span>
+                  <div className="flex-1 flex flex-col overflow-hidden bg-[#0d1117] custom-scrollbar overflow-y-auto">
+                    {isCurrentActiveMarkdown ? (
+                      <div className="flex-1 flex flex-col p-4">
+                        <div className="max-w-4xl mx-auto w-full flex-1 flex flex-col">
+                          <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#30363d] text-[11px] text-[#8b949e]">
+                            <div className="flex items-center gap-2">
+                              <FileText className="w-3.5 h-3.5 text-[#a78bfa]" />
+                              <span className="font-semibold text-[#c9d1d9]">Markdown Preview</span>
+                              <span className="px-1.5 py-0.5 rounded bg-[#21262d] text-[#58a6ff] font-mono text-[10px] border border-[#30363d]">
+                                {activeFile.name}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="text-[#8b949e] font-mono text-[10px] hidden sm:inline">
+                                {activeFile.content.length} chars • {activeFile.content.split(/\s+/).filter(Boolean).length} words
+                              </span>
+                              <span className="text-[#3fb950] flex items-center gap-1.5 font-mono text-[10px]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#3fb950] animate-pulse" />
+                                Live Sync Active
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex-1">
+                            <MarkdownRenderer
+                              content={
+                                activeFile.content.trim()
+                                  ? activeFile.content
+                                  : '*Empty markdown file. Type markdown in the editor above to see real-time preview...*'
+                              }
+                            />
+                          </div>
                         </div>
-                        <span className="text-[#3fb950] flex items-center gap-1.5 font-mono text-[10px]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#3fb950] animate-pulse" />
-                          Live Sync Active
-                        </span>
                       </div>
-                      <MarkdownRenderer
-                        content={
-                          activeFile.language === 'markdown'
-                            ? activeFile.content || '*Type markdown in the editor to see real-time preview...*'
-                            : files.find((f) => f.name.endsWith('.md'))?.content || activeFile.content
-                        }
-                      />
-                    </div>
+                    ) : (
+                      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+                        <div className="max-w-md w-full p-6 rounded-2xl bg-[#161b22] border border-[#30363d] flex flex-col items-center gap-3.5 shadow-xl">
+                          <div className="p-3.5 rounded-2xl bg-[#a78bfa]/10 border border-[#a78bfa]/25 text-[#a78bfa]">
+                            <FileText className="w-7 h-7" />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <h3 className="text-sm md:text-base font-bold text-white tracking-tight">
+                              Open a <span className="font-mono text-[#a78bfa] bg-[#21262d] px-1.5 py-0.5 rounded border border-[#30363d]">.md</span> file to use markdown rendering/preview
+                            </h3>
+                            <p className="text-xs text-[#8b949e] leading-relaxed">
+                              Currently active file: <span className="font-mono text-[#c9d1d9] font-medium">{activeFile.name}</span> ({activeFile.language || 'code'}). Real-time markdown rendering displays automatically whenever an active Markdown document is selected in the editor.
+                            </p>
+                          </div>
+
+                          {/* Quick open list if workspace has markdown files */}
+                          {files.filter(isMarkdownFile).length > 0 ? (
+                            <div className="w-full pt-3 border-t border-[#30363d] space-y-2">
+                              <div className="text-[11px] font-medium text-[#8b949e]">
+                                Available workspace markdown files:
+                              </div>
+                              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                                {files.filter(isMarkdownFile).map((mdFile) => (
+                                  <button
+                                    key={mdFile.id}
+                                    onClick={() => setActiveTabId(mdFile.id)}
+                                    className="px-2.5 py-1.5 rounded-lg bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] hover:border-[#a78bfa]/50 text-xs font-mono text-[#c9d1d9] hover:text-white flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                                    title={`Open and preview ${mdFile.name}`}
+                                  >
+                                    <FileText className="w-3.5 h-3.5 text-[#a78bfa]" />
+                                    <span>{mdFile.name}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="w-full pt-3 border-t border-[#30363d]">
+                              <p className="text-[11px] text-[#8b949e]">
+                                No <code className="text-purple-300">.md</code> files currently exist in this project.
+                              </p>
+                            </div>
+                          )}
+
+                          <button
+                            onClick={() => handleCreateFile('README.md', undefined, 'markdown')}
+                            className="mt-1 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-medium text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-md shadow-indigo-500/20 active:scale-95"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Create New README.md</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
                 {activeBottomTab === 'preview' && (
-                  <iframe
-                    title="Live Web Preview"
-                    srcDoc={getPreviewHtml()}
-                    className="w-full h-full bg-white border-none"
+                  <WebPreviewPanel
+                    files={files}
+                    activeFile={activeFile}
+                    initialHtmlFileId={selectedPreviewHtmlFileId}
+                    onSelectEditorFile={(fileId) => setActiveTabId(fileId)}
+                    onCreateFile={handleCreateFileWithContent}
                   />
                 )}
               </div>
@@ -2230,6 +2723,176 @@ export const MonacoIDE: React.FC<NavigationProps> = ({ onNavigate, activeFileId,
         code={activeFile.content}
         fileName={activeFile.name}
         language={activeFile.language}
+      />
+
+      {/* Mobile More Options Full Screen Modal */}
+      {isMobileMoreOpen && (
+        <div className="flex md:hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="w-full max-h-[85vh] bg-[#1a1a1a] border-t sm:border border-[#333333] rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden shadow-2xl">
+            {/* Modal Header */}
+            <div className="p-4 border-b border-[#2e2e2e] flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-emerald-500/20 text-[#00e676] border border-emerald-500/30">
+                  <Menu className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-bold text-white uppercase tracking-wider">NBonline Mobile Hub</h3>
+                  <p className="text-[11px] text-zinc-400">Quick navigations and IDE tools</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsMobileMoreOpen(false)}
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Grid of Actions */}
+            <div className="p-4 overflow-y-auto space-y-3.5">
+              <div className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
+                Workspaces & Runtimes
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => {
+                    setIsMobileMoreOpen(false);
+                    onNavigate('files', 'morph');
+                  }}
+                  className="p-3 rounded-xl bg-[#232323] hover:bg-[#2b2b2b] active:scale-98 border border-white/5 flex flex-col gap-1 text-left transition-colors cursor-pointer"
+                >
+                  <HardDrive className="w-5 h-5 text-[#00e676]" />
+                  <span className="text-xs font-semibold text-white">Universal Files</span>
+                  <span className="text-[10px] text-zinc-400">Directory & storage</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsMobileMoreOpen(false);
+                    onNavigate('notebook', 'morph');
+                  }}
+                  className="p-3 rounded-xl bg-[#232323] hover:bg-[#2b2b2b] active:scale-98 border border-white/5 flex flex-col gap-1 text-left transition-colors cursor-pointer"
+                >
+                  <BookOpen className="w-5 h-5 text-[#38bdf8]" />
+                  <span className="text-xs font-semibold text-white">Notebook 5.1</span>
+                  <span className="text-[10px] text-zinc-400">Jupyter cell runner</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsMobileMoreOpen(false);
+                    onNavigate('terminal', 'morph');
+                  }}
+                  className="p-3 rounded-xl bg-[#232323] hover:bg-[#2b2b2b] active:scale-98 border border-white/5 flex flex-col gap-1 text-left transition-colors cursor-pointer"
+                >
+                  <Terminal className="w-5 h-5 text-amber-400" />
+                  <span className="text-xs font-semibold text-white">CLI Terminal</span>
+                  <span className="text-[10px] text-zinc-400">Bash shell & commands</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsMobileMoreOpen(false);
+                    onNavigate('presentation', 'morph');
+                  }}
+                  className="p-3 rounded-xl bg-[#232323] hover:bg-[#2b2b2b] active:scale-98 border border-white/5 flex flex-col gap-1 text-left transition-colors cursor-pointer"
+                >
+                  <Layers className="w-5 h-5 text-purple-400" />
+                  <span className="text-xs font-semibold text-white">Slide Deck</span>
+                  <span className="text-[10px] text-zinc-400">Interactive presentations</span>
+                </button>
+              </div>
+
+              <div className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider pt-2">
+                IDE Actions & Tools
+              </div>
+              <div className="space-y-1.5">
+                <button
+                  onClick={() => {
+                    setIsMobileMoreOpen(false);
+                    setIsCommandPaletteOpen(true);
+                  }}
+                  className="w-full p-2.5 rounded-xl bg-[#232323] hover:bg-[#2b2b2b] border border-white/5 flex items-center justify-between text-xs text-white transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <Search className="w-4 h-4 text-zinc-400" />
+                    <span>Command Palette</span>
+                  </span>
+                  <kbd className="text-[10px] px-1.5 py-0.5 rounded bg-black/40 border border-white/10 font-mono">⌘P</kbd>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsMobileMoreOpen(false);
+                    setIsExportModalOpen(true);
+                  }}
+                  className="w-full p-2.5 rounded-xl bg-[#232323] hover:bg-[#2b2b2b] border border-white/5 flex items-center gap-2 text-xs text-white transition-colors cursor-pointer"
+                >
+                  <FileImage className="w-4 h-4 text-sky-400" />
+                  <span>Export Code as Image / PDF</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsMobileMoreOpen(false);
+                    setIsDocsOpen(true);
+                  }}
+                  className="w-full p-2.5 rounded-xl bg-[#232323] hover:bg-[#2b2b2b] border border-white/5 flex items-center gap-2 text-xs text-white transition-colors cursor-pointer"
+                >
+                  <BookOpen className="w-4 h-4 text-indigo-400" />
+                  <span>Documentation & WASM Guide</span>
+                </button>
+
+                <a
+                  href="/docs/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full p-2.5 rounded-xl bg-[#232323] hover:bg-[#2b2b2b] border border-white/5 flex items-center justify-between text-xs text-blue-300 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-blue-400" />
+                    <span>Open /docs Portal</span>
+                  </div>
+                  <ExternalLink className="w-3.5 h-3.5 opacity-60" />
+                </a>
+
+                <button
+                  onClick={() => {
+                    setIsMobileMoreOpen(false);
+                    setLegalModalTab('terms');
+                  }}
+                  className="w-full p-2.5 rounded-xl bg-[#232323] hover:bg-[#2b2b2b] border border-white/5 flex items-center gap-2 text-xs text-white transition-colors cursor-pointer"
+                >
+                  <Scale className="w-4 h-4 text-emerald-400" />
+                  <span>Legal, DMCA Notice & Licenses</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-3 bg-[#141414] border-t border-[#2a2a2a]">
+              <button
+                onClick={() => setIsMobileMoreOpen(false)}
+                className="w-full py-2.5 rounded-xl bg-[#2a2a2a] hover:bg-[#333333] text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Close Hub
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Visual Progress Indicator Modal for Workspace ZIP Export */}
+      <ZipProgressModal
+        isOpen={zipProgress.isOpen}
+        title={zipProgress.title}
+        stage={zipProgress.stage}
+        percent={zipProgress.percent}
+        currentFile={zipProgress.currentFile}
+        totalFiles={zipProgress.totalFiles}
+        processedFiles={zipProgress.processedFiles}
+        downloadFileName={zipProgress.downloadFileName}
+        errorMessage={zipProgress.errorMessage}
+        onClose={() => setZipProgress((prev) => ({ ...prev, isOpen: false }))}
       />
     </div>
   );

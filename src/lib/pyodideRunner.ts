@@ -192,8 +192,28 @@ export async function runPythonCode(options: RunPythonOptions): Promise<any> {
     if (onGuiUpdate) onGuiUpdate({ ...activeGuiWindow });
   };
 
+  const pyToJsObj = (val: any): any => {
+    const raw =
+      val && typeof val.toJs === 'function'
+        ? val.toJs({ dict_converter: Object.fromEntries })
+        : val;
+    if (raw instanceof Map) {
+      const obj: Record<string, any> = {};
+      raw.forEach((v, k) => {
+        obj[String(k)] = pyToJsObj(v);
+      });
+      return obj;
+    }
+    if (Array.isArray(raw)) {
+      return raw.map(pyToJsObj);
+    }
+    return raw;
+  };
+
+  (window as any).open_py_dict = (val: any) => pyToJsObj(val);
+
   (window as any).__nbonline_gui_add_element = (elRaw: any) => {
-    const jsEl = typeof elRaw.toJs === 'function' ? elRaw.toJs() : elRaw;
+    const jsEl = pyToJsObj(elRaw) || {};
     const elId = jsEl.id || 'el_' + Math.random().toString(36).substring(2, 9);
     const element: GuiElement = {
       ...jsEl,
@@ -213,7 +233,7 @@ export async function runPythonCode(options: RunPythonOptions): Promise<any> {
   };
 
   (window as any).__nbonline_gui_update_element = (elId: string, updatesRaw: any) => {
-    const updates = typeof updatesRaw.toJs === 'function' ? updatesRaw.toJs() : updatesRaw;
+    const updates = pyToJsObj(updatesRaw) || {};
     const existing = activeGuiWindow.elements.find((e) => e.id === elId);
     if (existing) {
       Object.assign(existing, updates);
@@ -232,7 +252,7 @@ export async function runPythonCode(options: RunPythonOptions): Promise<any> {
   };
 
   (window as any).__nbonline_gui_show_dialog = (dialogDataRaw: any) => {
-    const d = typeof dialogDataRaw.toJs === 'function' ? dialogDataRaw.toJs() : dialogDataRaw;
+    const d = pyToJsObj(dialogDataRaw) || {};
     activeGuiWindow.dialog = {
       ...d,
       isOpen: true,
@@ -271,6 +291,20 @@ import js
 import io
 import base64
 import asyncio
+
+# Configure terminal color environment variables for Python color libraries (rich, termcolor, colorama, etc.)
+os.environ["FORCE_COLOR"] = "1"
+os.environ["CLICOLOR_FORCE"] = "1"
+os.environ["TERM"] = "xterm-256color"
+os.environ["COLORTERM"] = "truecolor"
+os.environ["PYTHONIOENCODING"] = "utf-8"
+
+# Terminal TTY emulation so color libraries (colorama, termcolor, rich) do not strip ANSI
+try:
+    sys.stdout.isatty = lambda: True
+    sys.stderr.isatty = lambda: True
+except Exception:
+    pass
 
 # Ensure root and /workspace are in sys.path
 if '' not in sys.path:
@@ -909,6 +943,449 @@ sys.modules['Tkinter'] = _TkinterPackage()
 sys.modules['tkinter.messagebox'] = messagebox
 sys.modules['tkinter.filedialog'] = filedialog
 sys.modules['tkinter.ttk'] = ttk
+
+# ==========================================
+# Comprehensive colorama WASM Implementation
+# ==========================================
+class _AnsiFore:
+    BLACK           = '\\033[30m'
+    RED             = '\\033[31m'
+    GREEN           = '\\033[32m'
+    YELLOW          = '\\033[33m'
+    BLUE            = '\\033[34m'
+    MAGENTA         = '\\033[35m'
+    CYAN            = '\\033[36m'
+    WHITE           = '\\033[37m'
+    RESET           = '\\033[39m'
+
+    LIGHTBLACK_EX   = '\\033[90m'
+    LIGHTRED_EX     = '\\033[91m'
+    LIGHTGREEN_EX   = '\\033[92m'
+    LIGHTYELLOW_EX  = '\\033[93m'
+    LIGHTBLUE_EX    = '\\033[94m'
+    LIGHTMAGENTA_EX = '\\033[95m'
+    LIGHTCYAN_EX    = '\\033[96m'
+    LIGHTWHITE_EX   = '\\033[97m'
+
+class _AnsiBack:
+    BLACK           = '\\033[40m'
+    RED             = '\\033[41m'
+    GREEN           = '\\033[42m'
+    YELLOW          = '\\033[43m'
+    BLUE            = '\\033[44m'
+    MAGENTA         = '\\033[45m'
+    CYAN            = '\\033[46m'
+    WHITE           = '\\033[47m'
+    RESET           = '\\033[49m'
+
+    LIGHTBLACK_EX   = '\\033[100m'
+    LIGHTRED_EX     = '\\033[101m'
+    LIGHTGREEN_EX   = '\\033[102m'
+    LIGHTYELLOW_EX  = '\\033[103m'
+    LIGHTBLUE_EX    = '\\033[104m'
+    LIGHTMAGENTA_EX = '\\033[105m'
+    LIGHTCYAN_EX    = '\\033[106m'
+    LIGHTWHITE_EX   = '\\033[107m'
+
+class _AnsiStyle:
+    BRIGHT    = '\\033[1m'
+    DIM       = '\\033[2m'
+    NORMAL    = '\\033[22m'
+    RESET_ALL = '\\033[0m'
+
+class _AnsiCursor:
+    @staticmethod
+    def UP(n=1): return f'\\033[{n}A'
+    @staticmethod
+    def DOWN(n=1): return f'\\033[{n}B'
+    @staticmethod
+    def FORWARD(n=1): return f'\\033[{n}C'
+    @staticmethod
+    def BACK(n=1): return f'\\033[{n}D'
+    @staticmethod
+    def POS(x=1, y=1): return f'\\033[{y};{x}H'
+
+Fore = _AnsiFore()
+Back = _AnsiBack()
+Style = _AnsiStyle()
+Cursor = _AnsiCursor()
+
+def _colorama_init(autoreset=False, convert=None, strip=False, wrap=True):
+    if not getattr(sys.stdout, '_nbonline_orig_write', None):
+        sys.stdout._nbonline_orig_write = sys.stdout.write
+    if autoreset:
+        if not getattr(sys.stdout, '_nbonline_autoreset_active', False):
+            _orig_write = sys.stdout._nbonline_orig_write
+            def _autoreset_write(s):
+                res = _orig_write(s)
+                if s and ('\\n' in str(s)):
+                    _orig_write(Style.RESET_ALL)
+                return res
+            sys.stdout.write = _autoreset_write
+            sys.stdout._nbonline_autoreset_active = True
+    else:
+        _colorama_deinit()
+
+def _colorama_deinit():
+    if getattr(sys.stdout, '_nbonline_orig_write', None):
+        sys.stdout.write = sys.stdout._nbonline_orig_write
+        sys.stdout._nbonline_autoreset_active = False
+
+def _colorama_reinit():
+    pass
+
+from contextlib import contextmanager as _ctx_cm
+@_ctx_cm
+def _colorama_text():
+    try:
+        yield
+    finally:
+        sys.stdout.write(Style.RESET_ALL)
+
+class _ColoramaPackage:
+    Fore = Fore
+    Back = Back
+    Style = Style
+    Cursor = Cursor
+    AnsiFore = _AnsiFore
+    AnsiBack = _AnsiBack
+    AnsiStyle = _AnsiStyle
+    AnsiCursor = _AnsiCursor
+    init = staticmethod(_colorama_init)
+    deinit = staticmethod(_colorama_deinit)
+    reinit = staticmethod(_colorama_reinit)
+    colorama_text = staticmethod(_colorama_text)
+    AnsiToWin32 = object
+
+sys.modules['colorama'] = _ColoramaPackage()
+sys.modules['colorama.ansi'] = _ColoramaPackage()
+sys.modules['colorama.initialise'] = _ColoramaPackage()
+sys.modules['colorama.ansitowin32'] = _ColoramaPackage()
+sys.modules['colorama.winterm'] = _ColoramaPackage()
+
+# ==========================================
+# Comprehensive termcolor WASM Implementation
+# ==========================================
+_TC_ATTRIBUTES = {
+    'bold': 1, 'dark': 2, 'underline': 4, 'blink': 5,
+    'reverse': 7, 'concealed': 8, 'strike': 9,
+}
+_TC_HIGHLIGHTS = {
+    'on_black': 40, 'on_grey': 40, 'on_red': 41, 'on_green': 42,
+    'on_yellow': 43, 'on_blue': 44, 'on_magenta': 45, 'on_cyan': 46,
+    'on_white': 47, 'on_light_grey': 100, 'on_dark_grey': 100,
+    'on_light_red': 101, 'on_light_green': 102, 'on_light_yellow': 103,
+    'on_light_blue': 104, 'on_light_magenta': 105, 'on_light_cyan': 106,
+    'on_light_white': 107,
+}
+_TC_COLORS = {
+    'black': 30, 'grey': 30, 'red': 31, 'green': 32, 'yellow': 33,
+    'blue': 34, 'magenta': 35, 'cyan': 36, 'white': 37,
+    'light_grey': 90, 'dark_grey': 90, 'light_red': 91,
+    'light_green': 92, 'light_yellow': 93, 'light_blue': 94,
+    'light_magenta': 95, 'light_cyan': 96, 'light_white': 97,
+}
+_TC_RESET = '\\033[0m'
+
+def _termcolor_colored(text, color=None, on_color=None, attrs=None, no_color=None, force_color=True):
+    res = str(text)
+    codes = []
+    if color is not None:
+        c = _TC_COLORS.get(str(color).lower())
+        if c: codes.append(str(c))
+    if on_color is not None:
+        h = _TC_HIGHLIGHTS.get(str(on_color).lower())
+        if h: codes.append(str(h))
+    if attrs is not None:
+        if isinstance(attrs, str): attrs = [attrs]
+        for a in attrs:
+            ac = _TC_ATTRIBUTES.get(str(a).lower())
+            if ac: codes.append(str(ac))
+    if codes:
+        return f"\\033[{';'.join(codes)}m{res}{_TC_RESET}"
+    return res
+
+def _termcolor_cprint(text, color=None, on_color=None, attrs=None, **kwargs):
+    print(_termcolor_colored(text, color=color, on_color=on_color, attrs=attrs), **kwargs)
+
+class _TermcolorPackage:
+    colored = staticmethod(_termcolor_colored)
+    cprint = staticmethod(_termcolor_cprint)
+    ATTRIBUTES = _TC_ATTRIBUTES
+    HIGHLIGHTS = _TC_HIGHLIGHTS
+    COLORS = _TC_COLORS
+    RESET = _TC_RESET
+
+sys.modules['termcolor'] = _TermcolorPackage()
+sys.modules['termcolor.termcolor'] = _TermcolorPackage()
+
+# ==========================================
+# Comprehensive crayons WASM Implementation
+# ==========================================
+class _CrayonString:
+    def __init__(self, color_code, text, bold=False):
+        self.color_code = color_code
+        self.text = str(text)
+        self.bold = bold
+    def __str__(self):
+        b = '\\033[1m' if self.bold else ''
+        return f"{b}{self.color_code}{self.text}\\033[0m"
+    def __repr__(self):
+        return self.__str__()
+    def __add__(self, other):
+        return str(self) + str(other)
+    def __radd__(self, other):
+        return str(other) + str(self)
+
+class _CrayonsPackage:
+    @staticmethod
+    def red(s, bold=False): return _CrayonString('\\033[31m', s, bold)
+    @staticmethod
+    def green(s, bold=False): return _CrayonString('\\033[32m', s, bold)
+    @staticmethod
+    def yellow(s, bold=False): return _CrayonString('\\033[33m', s, bold)
+    @staticmethod
+    def blue(s, bold=False): return _CrayonString('\\033[34m', s, bold)
+    @staticmethod
+    def magenta(s, bold=False): return _CrayonString('\\033[35m', s, bold)
+    @staticmethod
+    def cyan(s, bold=False): return _CrayonString('\\033[36m', s, bold)
+    @staticmethod
+    def white(s, bold=False): return _CrayonString('\\033[37m', s, bold)
+    @staticmethod
+    def black(s, bold=False): return _CrayonString('\\033[30m', s, bold)
+    @staticmethod
+    def normal(s, bold=False): return _CrayonString('', s, bold)
+    @staticmethod
+    def clean(s):
+        import re as _re
+        return _re.sub(r'\\033\\[[0-9;]*m', '', str(s))
+    @staticmethod
+    def disable(): pass
+
+sys.modules['crayons'] = _CrayonsPackage()
+
+# ==========================================
+# Comprehensive colors/ansicolors Engine
+# ==========================================
+class _ColorsPackage:
+    @staticmethod
+    def color(s, fg=None, bg=None, style=None):
+        return _termcolor_colored(s, color=fg, on_color=f"on_{bg}" if bg else None, attrs=[style] if style else None)
+    @staticmethod
+    def red(s): return _termcolor_colored(s, 'red')
+    @staticmethod
+    def green(s): return _termcolor_colored(s, 'green')
+    @staticmethod
+    def yellow(s): return _termcolor_colored(s, 'yellow')
+    @staticmethod
+    def blue(s): return _termcolor_colored(s, 'blue')
+    @staticmethod
+    def magenta(s): return _termcolor_colored(s, 'magenta')
+    @staticmethod
+    def cyan(s): return _termcolor_colored(s, 'cyan')
+    @staticmethod
+    def white(s): return _termcolor_colored(s, 'white')
+    @staticmethod
+    def bold(s): return _termcolor_colored(s, attrs=['bold'])
+    @staticmethod
+    def underline(s): return _termcolor_colored(s, attrs=['underline'])
+
+sys.modules['colors'] = _ColorsPackage()
+sys.modules['ansicolors'] = _ColorsPackage()
+
+# ==========================================
+# Comprehensive rich WASM Implementation
+# ==========================================
+import re as _rich_re
+
+_RICH_TAG_MAP = {
+    'bold': '\\033[1m', 'b': '\\033[1m',
+    'dim': '\\033[2m', 'd': '\\033[2m',
+    'italic': '\\033[3m', 'i': '\\033[3m',
+    'underline': '\\033[4m', 'u': '\\033[4m',
+    'strike': '\\033[9m', 's': '\\033[9m',
+    'reverse': '\\033[7m',
+    'red': '\\033[31m', 'green': '\\033[32m', 'yellow': '\\033[33m',
+    'blue': '\\033[34m', 'magenta': '\\033[35m', 'cyan': '\\033[36m',
+    'white': '\\033[37m', 'black': '\\033[30m',
+    'bright_red': '\\033[91m', 'bright_green': '\\033[92m',
+    'bright_yellow': '\\033[93m', 'bright_blue': '\\033[94m',
+    'bright_magenta': '\\033[95m', 'bright_cyan': '\\033[96m',
+    'bright_white': '\\033[97m', 'bright_black': '\\033[90m',
+    'on red': '\\033[41m', 'on green': '\\033[42m', 'on yellow': '\\033[43m',
+    'on blue': '\\033[44m', 'on magenta': '\\033[45m', 'on cyan': '\\033[46m',
+    'on white': '\\033[47m', 'on black': '\\033[40m',
+}
+
+def _rich_parse_markup(text):
+    s = str(text)
+    def _repl_open(m):
+        tag = m.group(1).strip()
+        if tag in ('/', 'reset'):
+            return '\\033[0m'
+        parts = tag.split()
+        codes = []
+        i = 0
+        while i < len(parts):
+            p = parts[i]
+            if p == 'on' and i + 1 < len(parts):
+                bg = f"on {parts[i+1]}"
+                if bg in _RICH_TAG_MAP:
+                    codes.append(_RICH_TAG_MAP[bg])
+                i += 2
+                continue
+            if p in _RICH_TAG_MAP:
+                codes.append(_RICH_TAG_MAP[p])
+            i += 1
+        return ''.join(codes) if codes else m.group(0)
+
+    def _repl_close(m):
+        return '\\033[0m'
+
+    s = _rich_re.sub(r'\\[/([^\\]]*)\\]', _repl_close, s)
+    s = _rich_re.sub(r'\\[([a-zA-Z0-9_\\s]+)\\]', _repl_open, s)
+    return s
+
+class _RichTable:
+    def __init__(self, *headers, title=None, title_style=None, show_header=True, header_style="bold cyan", border_style="dim", **kwargs):
+        self.title = title
+        self.title_style = title_style
+        self.show_header = show_header
+        self.header_style = header_style
+        self.border_style = border_style
+        self.columns = []
+        self.rows = []
+        for h in headers:
+            self.add_column(str(h))
+
+    def add_column(self, header="", footer="", style=None, justify="left", width=None, no_wrap=False, **kwargs):
+        self.columns.append({
+            "header": str(header),
+            "style": style,
+            "justify": justify,
+            "width": width,
+        })
+
+    def add_row(self, *renderables, style=None, **kwargs):
+        self.rows.append([str(r) for r in renderables])
+
+    def add_section(self):
+        self.rows.append(None)
+
+    def _style_cell(self, text, style, width, justify):
+        raw = str(text)
+        if justify == "right":
+            padded = raw.rjust(width)
+        elif justify == "center":
+            padded = raw.center(width)
+        else:
+            padded = raw.ljust(width)
+        if style:
+            return _rich_parse_markup(f"[{style}]{padded}[/{style}]")
+        return padded
+
+    def _render(self):
+        col_count = max(len(self.columns), max((len(r) for r in self.rows if r is not None), default=0))
+        if col_count == 0:
+            return ""
+        while len(self.columns) < col_count:
+            self.columns.append({"header": "", "style": None, "justify": "left", "width": None})
+
+        widths = []
+        for idx, col in enumerate(self.columns):
+            w = len(col["header"])
+            for r in self.rows:
+                if r is not None and idx < len(r):
+                    w = max(w, len(r[idx]))
+            if col["width"] is not None:
+                w = max(w, int(col["width"]))
+            widths.append(max(w, 1))
+
+        top = "┏" + "┳".join("━" * (w + 2) for w in widths) + "┓"
+        mid = "┡" + "╇".join("━" * (w + 2) for w in widths) + "┩"
+        sec = "├" + "┼".join("─" * (w + 2) for w in widths) + "┤"
+        bot = "└" + "┴".join("─" * (w + 2) for w in widths) + "┘"
+
+        lines = []
+        if self.title:
+            total_w = sum(w + 3 for w in widths) + 1
+            t_txt = str(self.title).center(total_w)
+            lines.append(_rich_parse_markup(f"[{self.title_style}]{t_txt}[/{self.title_style}]") if self.title_style else t_txt)
+
+        lines.append(top)
+        if self.show_header:
+            hdr_cells = [
+                " " + self._style_cell(self.columns[i]["header"], self.header_style, widths[i], self.columns[i]["justify"]) + " "
+                for i in range(col_count)
+            ]
+            lines.append("┃" + "┃".join(hdr_cells) + "┃")
+            lines.append(mid)
+
+        for r in self.rows:
+            if r is None:
+                lines.append(sec)
+                continue
+            row_cells = []
+            for i in range(col_count):
+                val = r[i] if i < len(r) else ""
+                row_cells.append(" " + self._style_cell(val, self.columns[i]["style"], widths[i], self.columns[i]["justify"]) + " ")
+            lines.append("│" + "│".join(row_cells) + "│")
+
+        lines.append(bot)
+        return "\\n".join(lines)
+
+    def __str__(self):
+        return self._render()
+
+def _rich_render_arg(a):
+    if hasattr(a, '_render') and callable(a._render):
+        return a._render()
+    return _rich_parse_markup(a)
+
+def _rich_print(*args, **kwargs):
+    parsed = [_rich_render_arg(a) for a in args]
+    print(*parsed, **kwargs)
+
+class _RichConsole:
+    def __init__(self, *args, **kwargs):
+        pass
+    def print(self, *args, **kwargs):
+        style = kwargs.pop('style', None)
+        if style:
+            styled_args = [a._render() if hasattr(a, '_render') else f"[{style}]{a}[/{style}]" for a in args]
+            _rich_print(*styled_args, **kwargs)
+        else:
+            _rich_print(*args, **kwargs)
+    def log(self, *args, **kwargs):
+        _rich_print("[dim cyan][LOG][/dim cyan]", *args, **kwargs)
+    def rule(self, title="", **kwargs):
+        t = f" {title} " if title else ""
+        line = "─" * max(10, 30 - len(t) // 2)
+        _rich_print(f"[cyan]{line}{t}{line}[/cyan]")
+    def status(self, status_text, **kwargs):
+        from contextlib import contextmanager as _cm_st
+        @_cm_st
+        def _st():
+            _rich_print(f"[dim yellow]⏳ {status_text}...[/dim yellow]")
+            yield
+            _rich_print(f"[green]✔ Done: {status_text}[/green]")
+        return _st()
+
+class _RichPackage:
+    print = staticmethod(_rich_print)
+    Console = _RichConsole
+    console = _RichConsole()
+
+class _RichConsoleModule:
+    Console = _RichConsole
+
+class _RichTableModule:
+    Table = _RichTable
+
+sys.modules['rich'] = _RichPackage()
+sys.modules['rich.console'] = _RichConsoleModule()
+sys.modules['rich.table'] = _RichTableModule()
 `;
 
   try {
@@ -922,7 +1399,7 @@ sys.modules['tkinter.ttk'] = ttk
 
     // Auto-detect and load popular Python packages
     if (code.includes('matplotlib')) {
-      onStdout('[NBonline] Loading matplotlib package...\n');
+      if (onStdout) onStdout('[NBonline] Loading matplotlib package...\n');
       await installPyodidePackage('matplotlib');
       await pyodide.runPythonAsync(pythonBridgeCode);
     }
@@ -995,7 +1472,7 @@ sys.modules['tkinter.ttk'] = ttk
   } catch (err: any) {
     const formatted = formatPythonError(err, code, fileName);
     const textOutput = formatErrorForTerminal(formatted);
-    onStderr(textOutput);
+    if (onStderr) onStderr(textOutput);
     throw err;
   }
 }

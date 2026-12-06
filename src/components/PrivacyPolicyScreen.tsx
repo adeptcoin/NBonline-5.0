@@ -53,7 +53,7 @@ export const PrivacyPolicyScreen: React.FC<NavigationProps> = ({ onNavigate }) =
             NBonline Studios • Client-Side Architecture & Zero-Tracking Guarantee
           </p>
           <div className="mt-3 inline-block px-3 py-1 rounded-full text-xs font-mono bg-white/5 border border-white/10 text-[#86efac]">
-            Last updated: September 2026 • Notebook 5.0 • 100% In-Browser Execution
+            Last updated: September 2026 • Notebook 5.1 • 100% In-Browser Execution
           </div>
         </div>
 
@@ -68,7 +68,7 @@ export const PrivacyPolicyScreen: React.FC<NavigationProps> = ({ onNavigate }) =
               <h2 className="text-xl font-bold text-[#e6eef8]">1. Information We Do Not Collect (Zero-Telemetry)</h2>
             </div>
             <p className="text-sm md:text-base text-[#9fb0c8] mb-4 leading-relaxed">
-              NBonline Notebook 5.0 is engineered to run <strong className="text-white">100% in your browser</strong> using client-side WebAssembly (Pyodide) and local storage engines. We do not operate surveillance servers or track personal data:
+              NBonline Notebook 5.1 is engineered to run <strong className="text-white">100% in your browser</strong> using client-side WebAssembly (Pyodide) and local storage engines. We do not operate surveillance servers or track personal data:
             </p>
             <ul className="space-y-2 text-sm md:text-base text-[#9fb0c8] list-disc list-inside">
               <li><strong className="text-white">Zero Telemetry:</strong> We do not collect names, email addresses, phone numbers, or credentials.</li>

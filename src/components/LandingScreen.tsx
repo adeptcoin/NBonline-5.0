@@ -13,6 +13,9 @@ import {
   X,
   Sparkles,
   FileCode,
+  FlaskConical,
+  LayoutGrid,
+  Monitor,
 } from 'lucide-react';
 import { NavigationProps, InfoModalType } from '../types';
 import { DocsModal } from './DocsModal';
@@ -113,17 +116,17 @@ ORDER BY p.stars DESC;`,
           <div className="hidden lg:flex gap-6 items-center">
             <button
               onClick={() => onNavigate('changelog', 'morph')}
-              className="text-indigo-300 font-semibold font-body-md hover:text-indigo-200 transition-colors duration-200 cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/30"
+              className="text-emerald-300 font-semibold font-body-md hover:text-emerald-200 transition-colors duration-200 cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 shadow-xs"
             >
-              <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-              v5.1 What&apos;s New
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+              v5.11 What&apos;s New
             </button>
             <button
               onClick={() => handleLaunchIDE('notebook')}
               className="text-[#c2c6d6] font-medium font-body-md hover:text-[#00e676] transition-colors duration-200 cursor-pointer flex items-center gap-1.5"
             >
               <span className="w-2 h-2 rounded-full bg-[#00e676] animate-pulse" />
-              Notebook 5.0
+              Notebook 5.1
             </button>
             <button
               onClick={() => handleLaunchIDE('files')}
@@ -144,6 +147,24 @@ ORDER BY p.stars DESC;`,
             >
               Version Hub
             </button>
+            <a
+              href="/labs"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('labs', 'push');
+              }}
+              className="text-[#c2c6d6] font-medium font-body-md hover:text-[#adc6ff] transition-colors duration-200 cursor-pointer flex items-center gap-1.5"
+            >
+              <FlaskConical className="w-3.5 h-3.5 text-purple-400" />
+              <span>Labs</span>
+            </a>
+            <a
+              href="/docs/"
+              className="text-[#c2c6d6] font-medium font-body-md hover:text-[#adc6ff] transition-colors duration-200 cursor-pointer flex items-center gap-1.5"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-blue-400" />
+              <span>Docs</span>
+            </a>
             <button
               onClick={() => onNavigate('faq', 'morph')}
               className="text-[#c2c6d6] font-medium font-body-md hover:text-[#00e676] transition-colors duration-200 cursor-pointer flex items-center gap-1"
@@ -153,6 +174,14 @@ ORDER BY p.stars DESC;`,
             </button>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => onNavigate('desktop', 'morph')}
+              className="bg-purple-600/25 hover:bg-purple-600/35 border border-purple-500/40 text-purple-200 font-body-md px-3 py-1.5 md:px-3.5 md:py-2 rounded font-medium transition-colors duration-200 cursor-pointer active:opacity-80 flex items-center gap-1.5 shadow-sm text-xs md:text-sm"
+              title="Switch to NBonline OS Desktop with Window Manager and Real Linux Kernel VM"
+            >
+              <LayoutGrid className="w-3.5 h-3.5 text-purple-400" />
+              <span>OS Desktop</span>
+            </button>
             <button
               onClick={() => handleLaunchIDE('ide')}
               className="bg-[#adc6ff] text-[#002e6a] font-body-md px-3.5 py-1.5 md:px-4 md:py-2 rounded font-medium hover:bg-[#4d8eff] hover:text-[#00285d] transition-colors duration-200 cursor-pointer active:opacity-80 flex items-center gap-1.5 shadow-md text-xs md:text-sm"
@@ -175,17 +204,17 @@ ORDER BY p.stars DESC;`,
           <div className="lg:hidden bg-slate-950/95 border-b border-slate-800 px-4 py-4 space-y-3 font-medium text-sm backdrop-blur-xl">
             <button
               onClick={() => { setIsMobileMenuOpen(false); onNavigate('changelog', 'morph'); }}
-              className="w-full text-left py-2 px-3 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 flex items-center gap-2"
+              className="w-full text-left py-2 px-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center gap-2"
             >
-              <Sparkles className="w-4 h-4 text-indigo-400" />
-              <span>v5.1 What&apos;s New (Changelog)</span>
+              <Sparkles className="w-4 h-4 text-emerald-400" />
+              <span>v5.11 What&apos;s New (Changelog)</span>
             </button>
             <button
               onClick={() => { setIsMobileMenuOpen(false); handleLaunchIDE('notebook'); }}
               className="w-full text-left py-2 px-3 rounded-lg hover:bg-slate-900 text-slate-200 flex items-center gap-2"
             >
               <BookOpen className="w-4 h-4 text-emerald-400" />
-              <span>Notebook 5.0</span>
+              <span>Notebook 5.1</span>
             </button>
             <button
               onClick={() => { setIsMobileMenuOpen(false); handleLaunchIDE('files'); }}
@@ -208,6 +237,26 @@ ORDER BY p.stars DESC;`,
               <HelpCircle className="w-4 h-4" />
               <span>FAQ &amp; Q&amp;A Bot</span>
             </button>
+            <a
+              href="/labs"
+              onClick={(e) => {
+                e.preventDefault();
+                setIsMobileMenuOpen(false);
+                onNavigate('labs', 'push');
+              }}
+              className="w-full text-left py-2 px-3 rounded-lg hover:bg-slate-900 text-purple-300 flex items-center gap-2 block"
+            >
+              <FlaskConical className="w-4 h-4 text-purple-400" />
+              <span>Labs</span>
+            </a>
+            <a
+              href="/docs/"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="w-full text-left py-2 px-3 rounded-lg hover:bg-slate-900 text-blue-300 flex items-center gap-2 block"
+            >
+              <BookOpen className="w-4 h-4 text-blue-400" />
+              <span>Documentation &amp; Python Course (/docs)</span>
+            </a>
             <button
               onClick={() => { setIsMobileMenuOpen(false); onNavigate('hub', 'morph'); }}
               className="w-full text-left py-2 px-3 rounded-lg hover:bg-slate-900 text-slate-200"
@@ -242,11 +291,18 @@ ORDER BY p.stars DESC;`,
 
             <div className="flex flex-wrap justify-center gap-4 mb-16">
               <button
+                onClick={() => onNavigate('desktop', 'morph')}
+                className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-body-md px-6 py-3 rounded-lg font-bold hover:from-purple-500 hover:to-indigo-500 transition-all duration-200 shadow-[0_0_20px_rgba(168,85,247,0.4)] hover:shadow-[0_0_30px_rgba(168,85,247,0.6)] cursor-pointer flex items-center gap-2"
+              >
+                <Monitor className="w-5 h-5 text-cyan-300" />
+                OS Desktop &amp; Linux VM
+              </button>
+              <button
                 onClick={() => handleLaunchIDE('notebook')}
                 className="bg-[#00e676] text-[#06140d] font-body-md px-6 py-3 rounded-lg font-bold hover:bg-[#00c853] transition-all duration-200 shadow-[0_0_20px_rgba(0,230,118,0.4)] hover:shadow-[0_0_30px_rgba(0,230,118,0.6)] cursor-pointer flex items-center gap-2"
               >
                 <BookOpen className="w-5 h-5 text-black" />
-                Launch Notebook 5.0
+                Launch Notebook 5.1
               </button>
               <button
                 onClick={() => handleLaunchIDE('files')}
@@ -279,7 +335,7 @@ ORDER BY p.stars DESC;`,
                   <span className="w-3 h-3 rounded-full bg-[#ff5f56]"></span>
                   <span className="w-3 h-3 rounded-full bg-[#ffbd2e]"></span>
                   <span className="w-3 h-3 rounded-full bg-[#27c93f]"></span>
-                  <span className="ml-3 font-mono text-[11px] text-[#888888]">NBonline Monaco Studio 5.0</span>
+                  <span className="ml-3 font-mono text-[11px] text-[#888888]">NBonline Monaco Studio 5.1</span>
                 </div>
                 <div className="flex items-center gap-2 font-mono text-[11px] text-[#888888]">
                   <span className="px-2 py-0.5 bg-[#252526] rounded border border-[#333333] text-[#38bdf8]">
@@ -413,12 +469,26 @@ ORDER BY p.stars DESC;`,
           </div>
           <div className="flex flex-wrap gap-5 md:justify-end text-xs font-mono">
             <button
-              onClick={() => onNavigate('faq', 'morph')}
+              onClick={() => onNavigate('changelog', 'morph')}
               className="text-[#00e676] hover:text-[#00e5ff] font-semibold transition-colors cursor-pointer flex items-center gap-1"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>v5.11 Changelog</span>
+            </button>
+            <button
+              onClick={() => onNavigate('faq', 'morph')}
+              className="text-[#c2c6d6] hover:text-[#adc6ff] transition-colors cursor-pointer flex items-center gap-1"
             >
               <HelpCircle className="w-3.5 h-3.5" />
               <span>FAQ &amp; Q&amp;A Bot</span>
             </button>
+            <a
+              href="/docs/"
+              className="text-[#c2c6d6] hover:text-[#adc6ff] transition-colors cursor-pointer flex items-center gap-1"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-blue-400" />
+              <span>Docs</span>
+            </a>
             <button
               onClick={() => onNavigate('privacy', 'morph')}
               className="text-[#c2c6d6] hover:text-[#adc6ff] transition-colors cursor-pointer"

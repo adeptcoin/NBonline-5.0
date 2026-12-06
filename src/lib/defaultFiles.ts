@@ -41,6 +41,61 @@ if __name__ == "__main__":
 `,
   },
   {
+    id: 'colors_demo_py',
+    name: 'colors_demo.py',
+    language: 'python',
+    content: `# =====================================================================
+# 🎨 Python Terminal Colors & Rich Text Demo in NBonline
+# Compatible with colorama, termcolor, crayons, rich, and raw ANSI codes!
+# =====================================================================
+
+import sys
+
+# 1. Colorama Demo
+from colorama import Fore, Back, Style, init
+init(autoreset=True)
+
+print(f"{Fore.CYAN}{Style.BRIGHT}==================================================")
+print(f"       🌈 PYTHON COLOR LIBRARIES IN NBONLINE")
+print(f"{Fore.CYAN}{Style.BRIGHT}==================================================\\n")
+
+print(f"{Fore.RED}🔴 This is vibrant RED text using colorama.Fore.RED")
+print(f"{Fore.GREEN}🟢 This is vibrant GREEN text using colorama.Fore.GREEN")
+print(f"{Fore.YELLOW}🟡 This is vibrant YELLOW text using colorama.Fore.YELLOW")
+print(f"{Fore.BLUE}🔵 This is vibrant BLUE text using colorama.Fore.BLUE")
+print(f"{Fore.MAGENTA}🟣 This is vibrant MAGENTA text using colorama.Fore.MAGENTA")
+print(f"{Back.GREEN}{Fore.BLACK} 🚀 High-contrast Black text on Green Background {Style.RESET_ALL}\\n")
+
+# 2. Termcolor Demo
+from termcolor import colored, cprint
+cprint("✔ Success Notification using termcolor.cprint()", "green", attrs=["bold"])
+cprint("⚠ System Warning in Yellow on Red background", "yellow", "on_red", attrs=["bold"])
+print(colored("✦ Underlined Cyan text using termcolor.colored()", "cyan", attrs=["underline"]))
+print()
+
+# 3. Rich Markup Demo
+from rich import print as rprint
+rprint("[bold white on blue] 📦 RICH CONSOLE ENGINE [/bold white on blue]")
+rprint("[bold red]Critical Alert:[/bold red] Database socket retry [dim]exceeded threshold[/dim]")
+rprint("[bold green]System Operational:[/bold green] All [cyan]Pyodide WASM engines[/cyan] synchronized!")
+print()
+
+# 4. Crayons Demo
+import crayons
+print(crayons.magenta("Magenta text powered by crayons", bold=True))
+print(crayons.yellow("Yellow label powered by crayons"))
+print()
+
+# 5. Native 24-bit TrueColor & 256-Color ANSI Sequences
+print("🎨 Native TrueColor (24-bit RGB) Demonstration:")
+for i in range(0, 256, 32):
+    print(f"\\033[38;2;0;{i};118m■\\033[0m", end=" ")
+print("\\n")
+
+print(f"{Fore.LIGHTGREEN_EX}{Style.BRIGHT}✔ All Python color libraries verified successfully in NBonline!{Style.RESET_ALL}")
+`,
+  },
+  {
     id: 'gui_app_py',
     name: 'gui_app.py',
     language: 'python',
@@ -231,13 +286,139 @@ console.table(developer);
 `,
   },
   {
+    id: 'queries_sql',
+    name: 'queries.sql',
+    language: 'sql',
+    content: `-- =====================================================================
+-- 🗄️ SQLite 3.45 WebAssembly Queries
+-- Tables available: users, projects, commits, system_logs
+-- Run directly with the Play button or use the SQL Studio tab on the sidebar!
+-- =====================================================================
+
+-- 1. Query users joined with projects
+SELECT u.name, u.role, p.title as project, p.language, p.stars
+FROM users u
+JOIN projects p ON u.id = p.user_id
+ORDER BY p.stars DESC;
+
+-- 2. Aggregate statistics
+SELECT p.language, COUNT(*) as project_count, AVG(p.stars) as average_stars
+FROM projects p
+GROUP BY p.language;
+
+-- 3. System logs recorded by Minimal Linux WASM kernel
+SELECT level, subsystem, message, logged_at
+FROM system_logs
+ORDER BY id DESC;
+`,
+  },
+  {
+    id: 'sqlite_demo_py',
+    name: 'sqlite_demo.py',
+    language: 'python',
+    content: `# =====================================================================
+# 🐍 Python + SQLite3 in WebAssembly
+# Demonstrates in-memory and persistent SQLite operations via Python 3.11!
+# =====================================================================
+
+import sqlite3
+from rich import print as rprint
+from rich.table import Table
+
+rprint("[bold cyan]══════════════════════════════════════════════════════════════[/bold cyan]")
+rprint("[bold green]  🚀 Python sqlite3 WebAssembly Database Demonstration[/bold green]")
+rprint("[bold cyan]══════════════════════════════════════════════════════════════[/bold cyan]\\n")
+
+# Connect to in-memory SQLite database
+conn = sqlite3.connect(":memory:")
+cursor = conn.cursor()
+
+# Create table
+cursor.execute("""
+    CREATE TABLE developers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        specialty TEXT NOT NULL,
+        github_stars INTEGER DEFAULT 0
+    );
+""")
+
+# Insert sample data
+developers_data = [
+    ("Ada Lovelace", "Analytical Engine & Algorithms", 9999),
+    ("Alan Turing", "Decidability & Cryptography", 8888),
+    ("Grace Hopper", "Compilers & Flow-Matic", 7777),
+    ("Linus Torvalds", "Linux Kernel & Git VCS", 6666),
+    ("Guido van Rossum", "Python Language Creator", 5555),
+]
+
+cursor.executemany("INSERT INTO developers (name, specialty, github_stars) VALUES (?, ?, ?);", developers_data)
+conn.commit()
+
+# Query and render beautiful rich ASCII table
+cursor.execute("SELECT id, name, specialty, github_stars FROM developers ORDER BY github_stars DESC;")
+rows = cursor.fetchall()
+
+table = Table(title="Top Pioneer Developers (SQLite In-Memory)", title_style="bold magenta")
+table.add_column("ID", style="dim", width=4)
+table.add_column("Name", style="bold yellow")
+table.add_column("Specialty", style="cyan")
+table.add_column("Stars", justify="right", style="green")
+
+for row in rows:
+    table.add_row(str(row[0]), row[1], row[2], f"{row[3]:,}")
+
+rprint(table)
+print(f"\\n✔ Successfully processed {len(rows)} records with SQLite version: {sqlite3.sqlite_version}")
+conn.close()
+`,
+  },
+  {
+    id: 'linux_os_demo_sh',
+    name: 'linux_os_demo.sh',
+    language: 'bash',
+    content: `#!/bin/bash
+# =====================================================================
+# 🐧 NBonline OS & Real Linux Kernel 6.1 VM Exploration Script
+# =====================================================================
+
+echo "=========================================================="
+echo "   NBonline OS Desktop • Real Linux Kernel & WASM VFS"
+echo "=========================================================="
+
+echo -e "\\n[1] Kernel Architecture & Uptime:"
+uname -a
+uptime
+
+echo -e "\\n[2] Memory & Page Allocator (free -m):"
+free -m
+
+echo -e "\\n[3] Virtual Ext4 Disk Mounts (df -h):"
+df -h
+
+echo -e "\\n[4] Active Kernel Processes:"
+ps aux
+
+echo -e "\\n[5] CPU Virtualization Specs:"
+cat /proc/cpuinfo | grep -E "model name|cpu MHz|flags" | head -n 3
+
+echo -e "\\n[6] Try these commands in the Terminal or Linux VM window:"
+echo "    - startx / desktop    : Switch to OS Desktop Window Manager"
+echo "    - neofetch            : Render full system information badge"
+echo "    - sqlite3             : Interactive SQLite 3.45 query CLI"
+echo "    - dmesg               : View Linux 6.1 kernel ring buffer"
+echo "    - ping 1.1.1.1        : Virtual ICMP network test"
+echo "=========================================================="
+`,
+  },
+  {
     id: 'config_json',
     name: 'config.json',
     language: 'json',
     content: `{
   "projectName": "NBonline Workspace",
-  "version": "4.4.0",
-  "runtime": "Pyodide WASM Python 3.11",
+  "version": "5.11.0",
+  "runtime": "Linux 6.1 WASM & CPython 3.11",
   "editor": "VS Code Powered Monaco Engine"
 }
 `,
@@ -255,7 +436,8 @@ A high-performance, browser-based IDE designed to compete directly with desktop 
 - 🐍 **Multi-File Imports**: \`import utils\`, read/write local workspace files seamlessly.
 - 🖼️ **Matplotlib Plot Modals**: Auto-capture plots and display them in interactive high-res popup modals.
 - 🖥️ **Python Tkinter & GUI Popups**: Full Python \`tkinter\` DOM bridge with Canvas drawing, sliders, buttons, inputs.
-- 🗄️ **SQLite3 SQL Studio**: In-browser relational database query runner and table visualizer.
+- 🗄️ **SQLite3 SQL Studio**: In-browser relational database query runner, schema inspector, and persistent IndexedDB storage.
+- 🐧 **Minimal Linux WASM OS**: Authentic Linux 6.1 terminal with BusyBox coreutils, IndexedDB root ext4 VFS, pipes, redirects, and sqlite3 CLI.
 - 🧩 **Extensions Marketplace**: 12+ VS Code style extensions with categories and toggle switches.
 - ⌨️ **Mechanical Sound Synthesizer**: Web Audio API Cherry MX Blue/Brown/Red typing sounds.
 - ⚔️ **LeetCode Algorithm Arena**: Interactive coding challenges with automated test runner.

@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
-import html2canvas from 'html2canvas';
+import html2canvas from 'html2canvas-pro';
 import { jsPDF } from 'jspdf';
+import JSZip from 'jszip';
 import {
   Download,
   FileImage,
@@ -14,8 +15,12 @@ import {
   Type,
   Layout,
   CheckCircle2,
+  Archive,
+  Layers,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { SupportedLanguage } from '../types';
+import { ZipProgressModal, ZipStage } from './ZipProgressModal';
 
 interface ExportCodeModalProps {
   isOpen: boolean;
@@ -93,52 +98,134 @@ const BG_THEMES: BackgroundOption[] = [
   },
 ];
 
-function oklchToRgbStr(oklchStr: string): string {
-  return oklchStr.replace(/oklch\(\s*([\d.%]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.%]+))?\s*\)/gi, (_match, p1, p2, p3, p4) => {
-    let l = parseFloat(p1);
-    if (p1.endsWith('%')) l = l / 100;
-    let c = parseFloat(p2);
-    let h = parseFloat(p3);
-    let a = p4 !== undefined ? parseFloat(p4) : 1;
-    if (typeof p4 === 'string' && p4.endsWith('%')) a = a / 100;
+function parseVal(valStr: string, isPercentageScale = 1): number {
+  if (!valStr) return 0;
+  let v = parseFloat(valStr);
+  if (isNaN(v)) return 0;
+  if (valStr.endsWith('%')) {
+    v = (v / 100) * isPercentageScale;
+  }
+  return v;
+}
 
-    const hRad = (h * Math.PI) / 180;
-    const aLab = c * Math.cos(hRad);
-    const bLab = c * Math.sin(hRad);
+function oklabToRgbStr(inputStr: string): string {
+  return inputStr.replace(
+    /oklab\(\s*([-\d.%]+)\s+([-\d.%]+)\s+([-\d.%]+)(?:\s*\/\s*([-\d.%]+))?\s*\)/gi,
+    (_match, p1, p2, p3, p4) => {
+      const l = parseVal(p1, 1);
+      const a = parseVal(p2, 0.4);
+      const b = parseVal(p3, 0.4);
+      const alpha = p4 !== undefined ? parseVal(p4, 1) : 1;
 
-    const l_ = l + 0.3963377774 * aLab + 0.2158037573 * bLab;
-    const m_ = l - 0.1055613458 * aLab - 0.0638541728 * bLab;
-    const s_ = l - 0.0894841775 * aLab - 1.291485548 * bLab;
+      const l_ = l + 0.3963377774 * a + 0.2158037573 * b;
+      const m_ = l - 0.1055613458 * a - 0.0638541728 * b;
+      const s_ = l - 0.0894841775 * a - 1.291485548 * b;
 
-    const l3 = l_ * l_ * l_;
-    const m3 = m_ * m_ * m_;
-    const s3 = s_ * s_ * s_;
+      const l3 = l_ * l_ * l_;
+      const m3 = m_ * m_ * m_;
+      const s3 = s_ * s_ * s_;
 
-    const rLin = +4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3;
-    const gLin = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3;
-    const bLin = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.707614701 * s3;
+      const rLin = +4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3;
+      const gLin = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3;
+      const bLin = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.707614701 * s3;
 
-    const gammaCorrect = (x: number) => {
-      x = Math.max(0, Math.min(1, x));
-      return x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
-    };
+      const gamma = (x: number) => {
+        x = Math.max(0, Math.min(1, x));
+        return x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
+      };
 
-    const r = Math.round(gammaCorrect(rLin) * 255);
-    const g = Math.round(gammaCorrect(gLin) * 255);
-    const b = Math.round(gammaCorrect(bLin) * 255);
+      const r = Math.round(gamma(rLin) * 255);
+      const g = Math.round(gamma(gLin) * 255);
+      const bComp = Math.round(gamma(bLin) * 255);
 
-    if (a < 1) {
-      return `rgba(${r}, ${g}, ${b}, ${a})`;
+      if (alpha < 1) {
+        return `rgba(${r}, ${g}, ${bComp}, ${Number(alpha.toFixed(3))})`;
+      }
+      return `rgb(${r}, ${g}, ${bComp})`;
     }
-    return `rgb(${r}, ${g}, ${b})`;
-  });
+  );
+}
+
+function oklchToRgbStr(inputStr: string): string {
+  return inputStr.replace(
+    /oklch\(\s*([-\d.%]+)\s+([-\d.%]+)\s+([-\d.%]+)(?:\s*\/\s*([-\d.%]+))?\s*\)/gi,
+    (_match, p1, p2, p3, p4) => {
+      const l = parseVal(p1, 1);
+      const c = parseVal(p2, 0.4);
+      let h = parseFloat(p3) || 0;
+      if (p3 && p3.endsWith('deg')) h = parseFloat(p3);
+      if (p3 && p3.endsWith('rad')) h = (parseFloat(p3) * 180) / Math.PI;
+      const alpha = p4 !== undefined ? parseVal(p4, 1) : 1;
+
+      const hRad = (h * Math.PI) / 180;
+      const a = c * Math.cos(hRad);
+      const b = c * Math.sin(hRad);
+
+      const l_ = l + 0.3963377774 * a + 0.2158037573 * b;
+      const m_ = l - 0.1055613458 * a - 0.0638541728 * b;
+      const s_ = l - 0.0894841775 * a - 1.291485548 * b;
+
+      const l3 = l_ * l_ * l_;
+      const m3 = m_ * m_ * m_;
+      const s3 = s_ * s_ * s_;
+
+      const rLin = +4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3;
+      const gLin = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3;
+      const bLin = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.707614701 * s3;
+
+      const gamma = (x: number) => {
+        x = Math.max(0, Math.min(1, x));
+        return x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
+      };
+
+      const r = Math.round(gamma(rLin) * 255);
+      const g = Math.round(gamma(gLin) * 255);
+      const bComp = Math.round(gamma(bLin) * 255);
+
+      if (alpha < 1) {
+        return `rgba(${r}, ${g}, ${bComp}, ${Number(alpha.toFixed(3))})`;
+      }
+      return `rgb(${r}, ${g}, ${bComp})`;
+    }
+  );
+}
+
+function colorSrgbToRgbStr(inputStr: string): string {
+  return inputStr.replace(
+    /color\(\s*(?:srgb|display-p3)\s+([-\d.%]+)\s+([-\d.%]+)\s+([-\d.%]+)(?:\s*\/\s*([-\d.%]+))?\s*\)/gi,
+    (_match, p1, p2, p3, p4) => {
+      const r = Math.round(parseVal(p1, 1) * 255);
+      const g = Math.round(parseVal(p2, 1) * 255);
+      const b = Math.round(parseVal(p3, 1) * 255);
+      const alpha = p4 !== undefined ? parseVal(p4, 1) : 1;
+      if (alpha < 1) {
+        return `rgba(${r}, ${g}, ${b}, ${Number(alpha.toFixed(3))})`;
+      }
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+  );
+}
+
+function sanitizeAllUnsupportedColors(input: string): string {
+  if (!input) return input;
+  let res = input;
+  if (res.includes('oklch')) {
+    res = oklchToRgbStr(res);
+  }
+  if (res.includes('oklab')) {
+    res = oklabToRgbStr(res);
+  }
+  if (res.includes('color(')) {
+    res = colorSrgbToRgbStr(res);
+  }
+  return res;
 }
 
 const sanitizeOklchInDoc = (clonedDoc: Document, clonedEl: HTMLElement) => {
   const styleNodes = clonedDoc.querySelectorAll('style');
   styleNodes.forEach((styleEl) => {
-    if (styleEl.textContent && styleEl.textContent.includes('oklch')) {
-      styleEl.textContent = oklchToRgbStr(styleEl.textContent);
+    if (styleEl.textContent && (styleEl.textContent.includes('oklch') || styleEl.textContent.includes('oklab') || styleEl.textContent.includes('color('))) {
+      styleEl.textContent = sanitizeAllUnsupportedColors(styleEl.textContent);
     }
   });
 
@@ -148,8 +235,8 @@ const sanitizeOklchInDoc = (clonedDoc: Document, clonedEl: HTMLElement) => {
     const htmlNode = node as HTMLElement;
 
     const rawStyle = htmlNode.getAttribute('style');
-    if (rawStyle && rawStyle.includes('oklch')) {
-      htmlNode.setAttribute('style', oklchToRgbStr(rawStyle));
+    if (rawStyle && (rawStyle.includes('oklch') || rawStyle.includes('oklab') || rawStyle.includes('color('))) {
+      htmlNode.setAttribute('style', sanitizeAllUnsupportedColors(rawStyle));
     }
 
     try {
@@ -159,6 +246,10 @@ const sanitizeOklchInDoc = (clonedDoc: Document, clonedEl: HTMLElement) => {
         'color',
         'background-color',
         'border-color',
+        'border-top-color',
+        'border-right-color',
+        'border-bottom-color',
+        'border-left-color',
         'outline-color',
         'fill',
         'stroke',
@@ -167,8 +258,8 @@ const sanitizeOklchInDoc = (clonedDoc: Document, clonedEl: HTMLElement) => {
       ];
       props.forEach((prop) => {
         const val = comp.getPropertyValue(prop);
-        if (val && val.includes('oklch')) {
-          htmlNode.style.setProperty(prop, oklchToRgbStr(val), 'important');
+        if (val && (val.includes('oklch') || val.includes('oklab') || val.includes('color('))) {
+          htmlNode.style.setProperty(prop, sanitizeAllUnsupportedColors(val), 'important');
         }
       });
     } catch {
@@ -190,9 +281,27 @@ export const ExportCodeModal: React.FC<ExportCodeModalProps> = ({
   const [padding, setPadding] = useState<number>(32);
   const [watermark, setWatermark] = useState<string>('NBonline IDE');
   const [windowHeaderStyle, setWindowHeaderStyle] = useState<'mac' | 'simple' | 'none'>('mac');
-  const [isExportingPng, setIsExportingPng] = useState<boolean>(false);
+  const [isExportingPngZip, setIsExportingPngZip] = useState<boolean>(false);
+  const [isExportingSinglePng, setIsExportingSinglePng] = useState<boolean>(false);
   const [isExportingPdf, setIsExportingPdf] = useState<boolean>(false);
   const [copiedSuccess, setCopiedSuccess] = useState<boolean>(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [zipProgress, setZipProgress] = useState<{
+    isOpen: boolean;
+    title: string;
+    stage: ZipStage;
+    percent: number;
+    currentFile?: string;
+    totalFiles?: number;
+    processedFiles?: number;
+    downloadFileName?: string;
+    errorMessage?: string | null;
+  }>({
+    isOpen: false,
+    title: 'Exporting Formatted PNGs (.zip)',
+    stage: 'preparing',
+    percent: 0,
+  });
 
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -263,10 +372,22 @@ export const ExportCodeModal: React.FC<ExportCodeModalProps> = ({
     return escaped.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g, `<span style="${stringStyle}">$1</span>`);
   };
 
+  // Calculates optimal rendering scale (default 3x) to keep output razor-sharp without exceeding browser canvas limits on huge files
+  const getOptimalScale = (): number => {
+    if (!cardRef.current) return 3;
+    const height = cardRef.current.offsetHeight || 800;
+    if (height * 3 > 16000) {
+      return Math.max(1.5, Math.floor((15000 / height) * 10) / 10);
+    }
+    return 3;
+  };
+
+  // High DPI canvas generation
   const generateCanvas = async (): Promise<HTMLCanvasElement | null> => {
     if (!cardRef.current) return null;
+    const scale = getOptimalScale();
     return await html2canvas(cardRef.current, {
-      scale: 3, // High DPI rendering
+      scale, // Razor-sharp 3x high-DPI
       useCORS: true,
       backgroundColor: null,
       logging: false,
@@ -276,72 +397,292 @@ export const ExportCodeModal: React.FC<ExportCodeModalProps> = ({
     });
   };
 
-  const handleExportPng = async () => {
-    try {
-      setIsExportingPng(true);
-      const canvas = await generateCanvas();
-      if (!canvas) return;
-      const dataUrl = canvas.toDataURL('image/png');
-      const link = document.createElement('a');
-      const cleanName = fileName.replace(/\.[^/.]+$/, '');
-      link.download = `${cleanName}_code_snippet.png`;
-      link.href = dataUrl;
-      link.click();
-    } catch (err) {
-      console.error('PNG export error:', err);
-    } finally {
-      setIsExportingPng(false);
+  // Intelligently splits the rendered canvas across pages snapping cleanly between code lines
+  const splitCanvasIntoPages = (
+    canvas: HTMLCanvasElement,
+    cardElement: HTMLElement | null,
+    scale: number,
+    pageMaxHeightPx: number
+  ): HTMLCanvasElement[] => {
+    if (canvas.height <= pageMaxHeightPx * 1.05) {
+      return [canvas];
     }
+
+    const rowBreakPoints: number[] = [];
+    if (cardElement) {
+      const cardRect = cardElement.getBoundingClientRect();
+      const rows = Array.from(cardElement.querySelectorAll('tr'));
+      rows.forEach((row) => {
+        const rect = row.getBoundingClientRect();
+        const bottomRel = (rect.bottom - cardRect.top) * scale;
+        rowBreakPoints.push(bottomRel);
+      });
+    }
+
+    const slices: HTMLCanvasElement[] = [];
+    let currentY = 0;
+
+    while (currentY < canvas.height) {
+      const remainingH = canvas.height - currentY;
+      if (remainingH <= pageMaxHeightPx * 1.08) {
+        const sliceCanvas = document.createElement('canvas');
+        sliceCanvas.width = canvas.width;
+        sliceCanvas.height = remainingH;
+        const ctx = sliceCanvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(
+            canvas,
+            0, currentY, canvas.width, remainingH,
+            0, 0, canvas.width, remainingH
+          );
+          slices.push(sliceCanvas);
+        }
+        break;
+      }
+
+      const targetY = currentY + pageMaxHeightPx;
+      let bestCutY = targetY;
+
+      // Look for the last row that finishes before or at targetY
+      for (let i = rowBreakPoints.length - 1; i >= 0; i--) {
+        const rowBottom = rowBreakPoints[i];
+        if (rowBottom <= targetY && rowBottom > currentY + pageMaxHeightPx * 0.4) {
+          bestCutY = rowBottom;
+          break;
+        }
+      }
+
+      const sliceH = Math.min(Math.round(bestCutY - currentY), remainingH);
+      if (sliceH <= 10) break;
+
+      const sliceCanvas = document.createElement('canvas');
+      sliceCanvas.width = canvas.width;
+      sliceCanvas.height = sliceH;
+      const ctx = sliceCanvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(
+          canvas,
+          0, currentY, canvas.width, sliceH,
+          0, 0, canvas.width, sliceH
+        );
+        slices.push(sliceCanvas);
+      }
+      currentY += sliceH;
+    }
+
+    return slices.length > 0 ? slices : [canvas];
   };
 
   const handleExportPdf = async () => {
     try {
       setIsExportingPdf(true);
+      setExportError(null);
       const canvas = await generateCanvas();
       if (!canvas) return;
 
-      const imgData = canvas.toDataURL('image/png');
-      const imgWidth = canvas.width;
-      const imgHeight = canvas.height;
+      const cleanName = fileName.replace(/\.[^/.]+$/, '');
+      const scale = getOptimalScale();
 
-      // Determine PDF dimensions (A4 standard or dynamic)
-      const orientation = imgWidth > imgHeight ? 'landscape' : 'portrait';
       const pdf = new jsPDF({
-        orientation,
+        orientation: 'portrait',
         unit: 'mm',
         format: 'a4',
       });
 
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
-
-      const margin = 10;
+      const margin = 12;
       const maxW = pageWidth - margin * 2;
-      const maxH = pageHeight - margin * 2;
+      const maxH = pageHeight - margin * 2 - 8; // Leave room for page numbering
 
-      let renderW = maxW;
-      let renderH = (imgHeight * maxW) / imgWidth;
+      // Calculate canvas pixels that fit comfortably on one A4 page without shrinking width
+      const scaleRatio = maxW / canvas.width;
+      const pageMaxHeightPx = maxH / scaleRatio;
 
-      if (renderH > maxH) {
-        renderH = maxH;
-        renderW = (imgWidth * maxH) / imgHeight;
-      }
+      const slices = splitCanvasIntoPages(canvas, cardRef.current, scale, pageMaxHeightPx);
+      const totalPages = slices.length;
 
-      const x = (pageWidth - renderW) / 2;
-      const y = (pageHeight - renderH) / 2;
+      slices.forEach((slice, idx) => {
+        if (idx > 0) {
+          pdf.addPage();
+        }
 
-      pdf.addImage(imgData, 'PNG', x, y, renderW, renderH);
-      const cleanName = fileName.replace(/\.[^/.]+$/, '');
-      pdf.save(`${cleanName}_code_snippet.pdf`);
-    } catch (err) {
+        const sliceRenderH = slice.height * scaleRatio;
+        const imgData = slice.toDataURL('image/png');
+        pdf.addImage(imgData, 'PNG', margin, margin, maxW, sliceRenderH);
+
+        if (totalPages > 1) {
+          pdf.setFontSize(8);
+          pdf.setTextColor(140, 140, 140);
+          pdf.text(
+            `${fileName}  •  Page ${idx + 1} of ${totalPages}`,
+            pageWidth / 2,
+            pageHeight - 5,
+            { align: 'center' }
+          );
+        }
+      });
+
+      pdf.save(`${cleanName}_code.pdf`);
+    } catch (err: any) {
       console.error('PDF export error:', err);
+      setExportError(err?.message || 'Failed to export PDF document');
     } finally {
       setIsExportingPdf(false);
     }
   };
 
+  const handleExportPngZip = async () => {
+    const cleanName = fileName.replace(/\.[^/.]+$/, '');
+    const downloadFileName = `${cleanName}_pngs.zip`;
+
+    try {
+      setIsExportingPngZip(true);
+      setExportError(null);
+      setZipProgress({
+        isOpen: true,
+        title: 'Exporting High-Res PNGs (.zip)',
+        stage: 'preparing',
+        percent: 10,
+        currentFile: 'Capturing 3x retina canvas...',
+        downloadFileName,
+        errorMessage: null,
+      });
+
+      const canvas = await generateCanvas();
+      if (!canvas) {
+        setZipProgress((prev) => ({ ...prev, isOpen: false }));
+        return;
+      }
+
+      setZipProgress((prev) => ({
+        ...prev,
+        percent: 30,
+        currentFile: 'Partitioning code across pages...',
+      }));
+
+      const scale = getOptimalScale();
+      const zip = new JSZip();
+
+      // Standard page aspect ratio (A4 height/width ~ 1.414)
+      const pageMaxHeightPx = canvas.width * 1.414;
+      const slices = splitCanvasIntoPages(canvas, cardRef.current, scale, pageMaxHeightPx);
+      const totalFiles = slices.length > 1 ? slices.length + 2 : 2;
+
+      setZipProgress((prev) => ({
+        ...prev,
+        percent: 40,
+        totalFiles,
+        processedFiles: 0,
+        currentFile: 'Encoding PNG slices...',
+      }));
+
+      const getBlob = (c: HTMLCanvasElement): Promise<Blob> => {
+        return new Promise((resolve, reject) => {
+          c.toBlob((blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error('Failed to create PNG blob'));
+          }, 'image/png');
+        });
+      };
+
+      if (slices.length > 1) {
+        for (let i = 0; i < slices.length; i++) {
+          const sliceName = `${cleanName}_page_${i + 1}.png`;
+          setZipProgress((prev) => ({
+            ...prev,
+            percent: Math.round(40 + (i / slices.length) * 15),
+            currentFile: sliceName,
+            processedFiles: i + 1,
+          }));
+          const blob = await getBlob(slices[i]);
+          zip.file(sliceName, blob);
+        }
+        const fullBlob = await getBlob(canvas);
+        zip.file(`${cleanName}_full_continuous.png`, fullBlob);
+      } else {
+        const fullBlob = await getBlob(canvas);
+        zip.file(`${cleanName}_highres.png`, fullBlob);
+      }
+
+      zip.file(
+        'info.txt',
+        `NBonline IDE Code Export\nFile: ${fileName}\nLanguage: ${language}\nTotal Lines: ${codeLines.length}\nPages: ${slices.length}\nRender Scale: ${scale}x\nExport Date: ${new Date().toLocaleString()}\n`
+      );
+
+      setZipProgress((prev) => ({
+        ...prev,
+        stage: 'compressing',
+        percent: 58,
+        currentFile: 'Starting DEFLATE compression...',
+      }));
+
+      const zipBlob = await zip.generateAsync(
+        {
+          type: 'blob',
+          compression: 'DEFLATE',
+          compressionOptions: { level: 6 },
+        },
+        (metadata) => {
+          setZipProgress((prev) => ({
+            ...prev,
+            stage: 'compressing',
+            percent: Math.min(99, Math.round(58 + (metadata.percent * 0.4))),
+            currentFile: metadata.currentFile || 'Compressing PNG images...',
+          }));
+        }
+      );
+
+      setZipProgress((prev) => ({
+        ...prev,
+        stage: 'ready',
+        percent: 100,
+        currentFile: 'Archive ready for download',
+      }));
+
+      const url = URL.createObjectURL(zipBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = downloadFileName;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      console.error('PNG ZIP export error:', err);
+      const msg = err?.message || 'Failed to export PNG ZIP archive';
+      setExportError(msg);
+      setZipProgress((prev) => ({
+        ...prev,
+        stage: 'error',
+        errorMessage: msg,
+      }));
+    } finally {
+      setIsExportingPngZip(false);
+    }
+  };
+
+  const handleExportSinglePng = async () => {
+    try {
+      setIsExportingSinglePng(true);
+      setExportError(null);
+      const canvas = await generateCanvas();
+      if (!canvas) return;
+      const dataUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      const cleanName = fileName.replace(/\.[^/.]+$/, '');
+      link.download = `${cleanName}_full_highres.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err: any) {
+      console.error('PNG export error:', err);
+      setExportError(err?.message || 'Failed to export PNG image');
+    } finally {
+      setIsExportingSinglePng(false);
+    }
+  };
+
   const handleCopyImage = async () => {
     try {
+      setExportError(null);
       const canvas = await generateCanvas();
       if (!canvas) return;
       canvas.toBlob(async (blob) => {
@@ -352,12 +693,14 @@ export const ExportCodeModal: React.FC<ExportCodeModalProps> = ({
           ]);
           setCopiedSuccess(true);
           setTimeout(() => setCopiedSuccess(false), 2000);
-        } catch (clipErr) {
+        } catch (clipErr: any) {
           console.error('Clipboard copy error:', clipErr);
+          setExportError('Clipboard write permission denied or unsupported in this browser context');
         }
       });
-    } catch (err) {
+    } catch (err: any) {
       console.error('Copy image error:', err);
+      setExportError(err?.message || 'Failed to copy image to clipboard');
     }
   };
 
@@ -371,14 +714,17 @@ export const ExportCodeModal: React.FC<ExportCodeModalProps> = ({
               <FileImage className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-white flex items-center gap-2 flex-wrap">
                 <span>Export Formatted Code Image & PDF</span>
                 <span className="px-2 py-0.5 bg-sky-500/20 text-sky-300 text-[10px] rounded-full font-mono font-medium">
                   {language.toUpperCase()}
                 </span>
+                <span className="px-2 py-0.5 bg-white/10 text-gray-300 text-[10px] rounded-full font-mono">
+                  {codeLines.length} lines • ~{Math.max(1, Math.ceil(codeLines.length / 38))} {Math.ceil(codeLines.length / 38) === 1 ? 'page' : 'pages'}
+                </span>
               </h2>
               <p className="text-xs text-[#858585]">
-                Generate ultra-high DPI snippet snapshots formatted for sharing & documentation
+                Ultra-crisp 3x render scale. Multi-page PDF spans across pages; PNGs zipped with individual pages + continuous snapshot.
               </p>
             </div>
           </div>
@@ -389,6 +735,21 @@ export const ExportCodeModal: React.FC<ExportCodeModalProps> = ({
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {exportError && (
+          <div className="px-5 py-2.5 bg-rose-500/15 border-b border-rose-500/30 text-rose-300 text-xs flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold">Notice:</span>
+              <span>{exportError}</span>
+            </div>
+            <button
+              onClick={() => setExportError(null)}
+              className="text-rose-400 hover:text-white text-xs cursor-pointer ml-4 font-medium"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {/* Modal Main Body */}
         <div className="flex-1 flex flex-col md:flex-row min-h-0 divide-y md:divide-y-0 md:divide-x divide-[#2b2b2b] overflow-hidden">
@@ -534,7 +895,7 @@ export const ExportCodeModal: React.FC<ExportCodeModalProps> = ({
 
           {/* Right Live Visual Snapshot Preview Container */}
           <div className="flex-1 p-6 bg-[#181818] flex flex-col items-center justify-center overflow-auto custom-scrollbar min-h-[360px]">
-            <div className="w-full max-w-2xl">
+            <div className="w-full max-w-3xl">
               {/* Snapshot Card Component to Capture */}
               <div
                 ref={cardRef}
@@ -613,53 +974,88 @@ export const ExportCodeModal: React.FC<ExportCodeModalProps> = ({
 
         {/* Modal Bottom Actions Bar */}
         <div className="px-5 py-3.5 border-t border-[#2b2b2b] bg-[#252526] flex flex-wrap items-center justify-between gap-3">
-          <button
-            onClick={handleCopyImage}
-            className="px-3.5 py-2 rounded-lg bg-[#333333] hover:bg-[#444444] text-gray-200 hover:text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors shadow-xs"
-          >
-            {copiedSuccess ? (
-              <>
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span className="text-emerald-400">Copied to Clipboard!</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-4 h-4 text-sky-400" />
-                <span>Copy PNG to Clipboard</span>
-              </>
-            )}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleCopyImage}
+              className="px-3 py-2 rounded-lg bg-[#333333] hover:bg-[#444444] text-gray-200 hover:text-white font-medium text-xs flex items-center gap-1.5 cursor-pointer transition-colors shadow-xs"
+              title="Copy snapshot directly to clipboard"
+            >
+              {copiedSuccess ? (
+                <>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <span className="text-emerald-400">Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-4 h-4 text-sky-400" />
+                  <span>Copy PNG</span>
+                </>
+              )}
+            </button>
 
-          <div className="flex items-center gap-3">
+            <button
+              onClick={handleExportSinglePng}
+              disabled={isExportingSinglePng}
+              className="px-3 py-2 rounded-lg bg-[#333333] hover:bg-[#444444] text-gray-300 hover:text-white font-medium text-xs flex items-center gap-1.5 cursor-pointer transition-colors shadow-xs disabled:opacity-50"
+              title="Download single uncut high-resolution PNG"
+            >
+              <ImageIcon className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{isExportingSinglePng ? 'Saving...' : 'Single PNG'}</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2.5">
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-lg text-xs font-medium text-gray-400 hover:text-white hover:bg-[#333333] transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-lg text-xs font-medium text-gray-400 hover:text-white hover:bg-[#333333] transition-colors cursor-pointer"
             >
               Cancel
             </button>
 
-            {/* Export PDF Button */}
+            {/* Export PDF Button - Multi-page spanning */}
             <button
               onClick={handleExportPdf}
               disabled={isExportingPdf}
               className="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 active:scale-98 text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-all shadow-md disabled:opacity-50"
+              title="Export formatted code as a multi-page PDF document"
             >
               <FileText className="w-4 h-4" />
-              <span>{isExportingPdf ? 'Generating PDF...' : 'Export as PDF'}</span>
+              <span>
+                {isExportingPdf
+                  ? 'Generating PDF...'
+                  : `Export as PDF ${codeLines.length > 38 ? '(Multi-page)' : ''}`}
+              </span>
             </button>
 
-            {/* Export PNG Button */}
+            {/* Export PNGs Button - High-res + Zipped */}
             <button
-              onClick={handleExportPng}
-              disabled={isExportingPng}
+              onClick={handleExportPngZip}
+              disabled={isExportingPngZip}
               className="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 active:scale-98 text-white font-semibold text-xs flex items-center gap-2 cursor-pointer transition-all shadow-md disabled:opacity-50"
+              title="Export high-resolution PNG pages compressed into a .zip archive"
             >
-              <Download className="w-4 h-4" />
-              <span>{isExportingPng ? 'Rendering PNG...' : 'Export as PNG'}</span>
+              <Archive className="w-4 h-4" />
+              <span>
+                {isExportingPngZip ? 'Compressing ZIP...' : 'Export PNGs (.zip)'}
+              </span>
             </button>
           </div>
         </div>
       </div>
+
+      {/* Visual ZIP Compression Progress Indicator Modal */}
+      <ZipProgressModal
+        isOpen={zipProgress.isOpen}
+        title={zipProgress.title}
+        stage={zipProgress.stage}
+        percent={zipProgress.percent}
+        currentFile={zipProgress.currentFile}
+        totalFiles={zipProgress.totalFiles}
+        processedFiles={zipProgress.processedFiles}
+        downloadFileName={zipProgress.downloadFileName}
+        errorMessage={zipProgress.errorMessage}
+        onClose={() => setZipProgress((prev) => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 };

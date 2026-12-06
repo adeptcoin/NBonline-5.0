@@ -80,7 +80,7 @@ export const NotebookSettingsModal: React.FC<NotebookSettingsModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-white flex items-center gap-2">
-                Notebook 5.0 Preferences
+                Notebook 5.1 Preferences
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/20 text-blue-300 border border-blue-500/30">
                   Customizable
                 </span>

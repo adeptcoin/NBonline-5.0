@@ -1,0 +1,25 @@
+# NBonline Documentation & Python Learning Portal
+
+> Welcome to the official documentation and learning portal for NBonline 5.1 — the 100% free, browser-native Python & PyTorch IDE and interactive Jupyter Notebook workspace.
+
+- [NBonline Documentation & Python Learning Portal](https://docs.nbonline.org/readme.md): NBonline Documentation & Python Learning Portal
+- [Python Programming Fundamentals: From Zero to Builder](https://docs.nbonline.org/python-course/readme.md): Welcome to the Complete Python Basics Course, structured specifically for learners and developers using the NBonline 5.1 browser-native coding environment.
+- [Getting Started with NBonline 5.1](https://docs.nbonline.org/gettingstarted.md): Welcome to NBonline 5.1 — a next-generation, browser-native development environment designed for Python programming, scientific computing, and deep learning with PyTorch.
+- [NBonline 5.1 Code Examples & Recipes](https://docs.nbonline.org/examples.md): This document provides a collection of tested, runnable Python code examples designed specifically for execution within NBonline 5.1. Each example demonstrates key features of the platform, from scientific computing to deep learning and browser desktop emulation.
+- [Privacy Policy — NBonline Studios](https://docs.nbonline.org/privacypolicy.md): Last Updated: July 2026 Effective Date: July 1, 2026 Publisher: NBonline Studios (Independent Non-Profit Web Service Platform) Contact:
+- [Terms of Service — NBonline Studios](https://docs.nbonline.org/termsofservice.md): Last Updated: July 2026 Effective Date: July 1, 2026 Publisher: NBonline Studios (Independent Non-Profit Web Service Platform) Contact:
+
+## Python Programming Fundamentals: From Zero to Builder
+
+- [Chapter 01: Introduction & First Steps](https://docs.nbonline.org/python-course/01-introduction-and-setup.md): Welcome to your first Python programming lesson inside NBonline 5.1!
+- [Chapter 02: Variables & Data Types](https://docs.nbonline.org/python-course/02-variables-and-data-types.md): In Python, every value has an associated data type. Python is dynamically typed, which means you do not need to explicitly declare types—Python automatically infers them at runtime.
+- [Chapter 03: Operators & Booleans](https://docs.nbonline.org/python-course/03-operators-and-booleans.md): Operators are special symbols used to carry out mathematical and logical computations on variables and values.
+- [Chapter 04: Conditionals & Branching](https://docs.nbonline.org/python-course/04-conditionals-and-branching.md): Control flow dictates the order in which individual statements or instructions are executed. Decision-making structures evaluate conditions to choose between alternative code execution paths.
+- [Chapter 05: Loops & Iterations](https://docs.nbonline.org/python-course/05-loops-and-iterations.md): Loops enable programs to execute a block of code repeatedly, either across a sequence of items or while a specified condition remains True.
+- [Chapter 06: Lists & Tuples](https://docs.nbonline.org/python-course/06-lists-and-tuples.md): Lists and tuples are Python's fundamental sequence types used to store ordered collections of items.
+- [Chapter 07: Dictionaries & Sets](https://docs.nbonline.org/python-course/07-dictionaries-and-sets.md): Python dictionaries and sets are powered by hash tables, providing near-instantaneous (O(1) average time complexity) lookups, insertions, and membership tests.
+- [Chapter 08: Functions & Scope](https://docs.nbonline.org/python-course/08-functions-and-scope.md): Functions are self-contained blocks of reusable code designed to perform a specific task. They make code modular, testable, and maintainable.
+- [Chapter 09: Strings & Text Manipulation](https://docs.nbonline.org/python-course/09-strings-and-text-manipulation.md): Text processing is central to data cleaning, web applications, machine learning preprocessing, and log inspection.
+- [Chapter 10: File Handling & Exceptions](https://docs.nbonline.org/python-course/10-file-handling-and-exceptions.md): Programs must interact with external data files and anticipate unexpected runtime anomalies without crashing.
+- [Chapter 11: Object-Oriented Programming (OOP)](https://docs.nbonline.org/python-course/11-object-oriented-programming.md): Object-Oriented Programming (OOP) is a paradigm that organizes software design around data objects rather than functions and logic.
+- [Chapter 12: Modules, Packages & Beyond](https://docs.nbonline.org/python-course/12-modules-and-packages.md): As your programs expand, organizing code across modular files and leveraging community libraries becomes essential.

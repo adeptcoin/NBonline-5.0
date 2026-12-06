@@ -19,6 +19,7 @@ import { PipHubScreen } from './components/PipHubScreen';
 import { FaqScreen } from './components/FaqScreen';
 import { TerminalShellScreen } from './components/TerminalShellScreen';
 import { ChangelogScreen } from './components/ChangelogScreen';
+import { DesktopScreen } from './components/desktop/DesktopScreen';
 import { swManager } from './lib/swManager';
 import { aiBackgroundPreloader } from './lib/aiBackgroundPreloader';
 import { UpdateNotificationToast } from './components/UpdateNotificationToast';
@@ -57,8 +58,15 @@ export default function App() {
     if (cleanPath === '/termsofservice' || cleanPath === '/termsofservice.html' || cleanPath === '/terms' || cleanPath === '/terms-of-service') return 'terms';
     if (cleanPath === '/hub' || cleanPath === '/index-1.html' || cleanPath === '/versions') return 'hub';
     if (cleanPath === '/editor' || cleanPath === '/ide' || cleanPath === '/workspace') return 'ide';
+    if (cleanPath === '/desktop' || cleanPath === '/os' || cleanPath === '/windows' || cleanPath === '/desktop.html') return 'desktop';
     if (cleanPath === '/terminal' || cleanPath === '/shell' || cleanPath === '/cli' || cleanPath === '/terminal.html') return 'terminal';
-    if (cleanPath === '/changelog' || cleanPath === '/whatsnew' || cleanPath === '/updates' || cleanPath === '/changelog.html' || cleanPath === '/v5.1') return 'changelog';
+    if (cleanPath === '/changelog' || cleanPath === '/whatsnew' || cleanPath === '/updates' || cleanPath === '/changelog.html' || cleanPath === '/v5.1' || cleanPath === '/v5.11') return 'changelog';
+    if (cleanPath === '/docs' || cleanPath.startsWith('/docs')) {
+      if (typeof window !== 'undefined') {
+        window.location.href = '/docs/index.html';
+      }
+      return 'landing';
+    }
     if (cleanPath === '/loading') return 'loading';
     if (cleanPath === '/settings') return 'settings';
     if (cleanPath === '/labs') return 'labs';
@@ -107,6 +115,9 @@ export default function App() {
         break;
       case 'ide':
         base = '/editor';
+        break;
+      case 'desktop':
+        base = '/desktop';
         break;
       case 'terminal':
         base = '/terminal';
@@ -288,6 +299,7 @@ export default function App() {
           {currentScreen === 'loading' && <LoadingScreen onNavigate={handleNavigate} initialParams={screenParams} />}
           {currentScreen === 'labs' && <LabsScreen onNavigate={handleNavigate} />}
           {currentScreen === 'ide' && <MonacoIDE onNavigate={handleNavigate} initialParams={screenParams} />}
+          {currentScreen === 'desktop' && <DesktopScreen onNavigate={handleNavigate} initialParams={screenParams} />}
           {currentScreen === 'terminal' && <TerminalShellScreen onNavigate={handleNavigate} initialParams={screenParams} />}
           {currentScreen === 'changelog' && <ChangelogScreen onNavigate={handleNavigate} />}
         </motion.div>

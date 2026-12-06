@@ -26,7 +26,7 @@ export const StorageConsentBanner: React.FC<StorageConsentBannerProps> = ({ onAg
               Storage &amp; Asset Agreement
             </h2>
             <p className="text-emerald-400 font-mono text-[10px] uppercase tracking-wider">
-              NBonline 5.0 Compliance Notice
+              NBonline 5.1 Compliance Notice
             </p>
           </div>
         </div>

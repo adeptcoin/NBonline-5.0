@@ -11,6 +11,7 @@ import {
   Eye,
   Play,
   CheckCircle2,
+  ExternalLink,
 } from 'lucide-react';
 
 interface DocsModalProps {
@@ -215,12 +216,22 @@ export const DocsModal: React.FC<DocsModalProps> = ({ isOpen, onClose, onLaunchI
               <p className="text-body-sm text-[#8c909f]">Complete guide to features, WASM, shortcuts, and terminal</p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-[#2d3449] flex items-center justify-center text-[#c2c6d6] transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-3">
+            <a
+              href="/docs/"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/30 text-xs font-medium transition-colors"
+              title="Open full interactive documentation website"
+            >
+              <span>Full Portal (/docs)</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+            <button
+              onClick={onClose}
+              className="w-8 h-8 rounded-lg hover:bg-[#2d3449] flex items-center justify-center text-[#c2c6d6] transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </header>
 
         {/* Search Bar */}
@@ -271,7 +282,16 @@ export const DocsModal: React.FC<DocsModalProps> = ({ isOpen, onClose, onLaunchI
 
         {/* Modal Footer */}
         <footer className="p-3 bg-[#060e20] border-t border-[#424754]/30 flex justify-between items-center">
-          <span className="text-body-sm text-[#8c909f]">NBonline Docs v4.2 • Pyodide 3.11</span>
+          <div className="flex items-center gap-3">
+            <span className="text-body-sm text-[#8c909f]">NBonline Docs v5.1 • Pyodide 3.11</span>
+            <a
+              href="/docs/"
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 transition-colors underline underline-offset-2"
+            >
+              <span>Browse /docs portal</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
           <div className="flex gap-2">
             {onLaunchIDE && (
               <button

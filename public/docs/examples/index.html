@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.843575915200">
+
+    <!-- See retype.com -->
+    <meta name="generator" content="Retype 4.6.0">
+
+    <!-- Primary Meta Tags -->
+    <title>NBonline 5.1 Code Examples &amp; Recipes</title>
+    <meta name="title" content="NBonline 5.1 Code Examples & Recipes">
+    <meta name="description" content="This document provides a collection of tested, runnable Python code examples designed specifically for execution within NBonline 5.1. Each example demonstrates key features of the platform, from scientific computing to deep learning and browser desktop emulation.">
+
+    <!-- Canonical -->
+    <link rel="canonical" href="https://docs.nbonline.org/examples/">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="https://docs.nbonline.org/sitemap.xml">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://docs.nbonline.org/examples/">
+    <meta property="og:title" content="NBonline 5.1 Code Examples & Recipes">
+    <meta property="og:description" content="This document provides a collection of tested, runnable Python code examples designed specifically for execution within NBonline 5.1. Each example demonstrates key features of the platform, from scientific computing to deep learning and browser desktop emulation.">
+    <meta property="og:site_name" content="NBonline Docs">
+    <meta property="og:locale" content="en_US">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://docs.nbonline.org/examples/">
+    <meta name="twitter:title" content="NBonline 5.1 Code Examples & Recipes">
+    <meta name="twitter:description" content="This document provides a collection of tested, runnable Python code examples designed specifically for execution within NBonline 5.1. Each example demonstrates key features of the platform, from scientific computing to deep learning and browser desktop emulation.">
+
+    <!-- Alternate Markdown -->
+    <link rel="alternate" type="text/markdown" href="https://docs.nbonline.org/examples.md">
+
+    <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
+
+    <link href="../resources/css/retype.css?v=4.6.0.843575915200" rel="stylesheet">
+
+    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.843575915200" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.843575915200" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.843575915200" defer></script>
+</head>
+<body>
+    <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
+    <div class="absolute bottom-0 left-0" style="top: 5rem; right: 50%"></div>
+
+    <header id="retype-header" class="sticky top-0 z-30 flex w-full h-16 bg-header-bg border-b border-header-border md:h-20">
+        <div class="container relative flex items-center justify-between pr-6 grow md:justify-start">
+            <!-- Mobile menu button skeleton -->
+            <button v-cloak class="skeleton retype-mobile-menu-button flex items-center justify-center shrink-0 overflow-hidden dark:text-white focus:outline-hidden rounded-full w-10 h-10 ml-3.5 md:hidden"><svg xmlns="http://www.w3.org/2000/svg" class="mb-px shrink-0" width="24" height="24" viewBox="0 0 24 24" role="presentation" style="margin-bottom: 0px;"><g fill="currentColor"><path d="M2 4h20v2H2zM2 11h20v2H2zM2 18h20v2H2z"></path></g></svg></button>
+            <div v-cloak id="retype-sidebar-left-toggle-button"></div>
+    
+            <!-- Logo -->
+            <div class="flex items-center justify-between h-full py-2 md:w-75">
+                <div class="flex items-center px-2 md:px-6">
+                    <a id="retype-branding-logo" href="https://nbonline-5.web.app/docs/index.html" class="flex items-center leading-snug text-xl">
+                    <svg class="w-8 h-8 mr-4 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="64" height="64" rx="16" fill="#040a12"/>
+                        <rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="url(#nb-doc-glow)" stroke-opacity="0.4" stroke-width="1.5"/>
+                        <defs>
+                            <linearGradient id="nb-doc-glow" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#00e676"/>
+                                <stop offset="50%" stop-color="#00e5ff"/>
+                                <stop offset="100%" stop-color="#3b82f6"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M16 46V18L30 46V18" stroke="#00e676" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M33 18H42C46.2 18 49 20.8 49 24.5C49 28.2 46.2 31 42 31H33" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M33 31H43.5C48 31 51 33.8 51 38.5C51 43.2 48 46 43.5 46H33" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="48" cy="18" r="2" fill="#00e676"/>
+                    </svg>
+                    <span class="dark:text-white font-bold line-clamp-1 md:line-clamp-2">NBonline Docs</span>
+                    </a><span id="retype-branding-label" class="inline-flex mt-1 px-2 py-1 ml-4 text-xs font-medium leading-none items-center rounded-md bg-branding-label-bg text-branding-label-text ring-1 ring-branding-label-border ring-inset md:inline-block">5.1</span>
+                </div>
+    
+                <span class="hidden h-8 border-r md:inline-block border-base-border"></span>
+            </div>
+    
+            <div class="flex justify-between md:grow">
+                <!-- Top Nav -->
+                <nav id="retype-header-nav" class="hidden md:flex">
+                    <ul class="flex flex-col mb-4 md:pl-16 md:mb-0 md:flex-row md:items-center">
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="https://nbonline-5.web.app/">NBonline Web</a>
+                        </li>
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="mailto:hello.nbonline@outlook.com">Support</a>
+                        </li>
+    
+                    </ul>
+                </nav>
+    
+                <div v-cloak class="flex justify-end grow">
+                    <div id="retype-mobile-search-button"></div>
+                    <doc-search-desktop></doc-search-desktop>
+    
+                    <doc-theme-switch class="lg:ml-2"></doc-theme-switch>
+                    <doc-history></doc-history>
+                </div>
+            </div>
+        </div>
+    </header>
+
+
+    <div id="retype-container" class="container relative flex bg-white">
+        <!-- Sidebar Skeleton -->
+        <div v-cloak class="fixed flex flex-col shrink-0 duration-300 ease-in-out bg-sidebar-left-bg border-sidebar-left-border sidebar top-20 w-75 border-r h-screen md:sticky transition-transform skeleton">
+        
+            <div class="flex items-center h-16 px-6">
+                <input id="retype-filter-input-mock" class="w-full h-10 pl-8 px-3 py-2 transition-colors duration-200 ease-linear bg-filter-bg border border-filter-border rounded-lg shadow-none md:text-sm hover:border-filter-border-hover focus:outline-hidden focus:border-filter-border-focus placeholder-filter-placeholder" type="text">
+            </div>
+        
+            <div class="pl-6 mt-1 mb-4">
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            </div>
+        
+            <div class="shrink-0 mt-auto bg-transparent dark:border-base-border">
+                <a class="flex items-center justify-center flex-nowrap h-16 text-gray-350 dark:text-dark-400 hover:text-gray-600 dark:hover:text-dark-300 transition-colors duration-150 ease-in docs-powered-by" target="_blank" href="https://retype.com/" rel="noopener">
+                    <span class="text-xs whitespace-nowrap">Powered by</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="ml-2" fill="currentColor" width="96" height="20" overflow="visible"><path d="M0 0v20h13.59V0H0zm11.15 17.54H2.44V2.46h8.71v15.08zM15.8 20h2.44V4.67L15.8 2.22zM20.45 6.89V20h2.44V9.34z"/><g><path d="M40.16 8.44c0 1.49-.59 2.45-1.75 2.88l2.34 3.32h-2.53l-2.04-2.96h-1.43v2.96h-2.06V5.36h3.5c1.43 0 2.46.24 3.07.73s.9 1.27.9 2.35zm-2.48 1.1c.26-.23.38-.59.38-1.09 0-.5-.13-.84-.4-1.03s-.73-.28-1.39-.28h-1.54v2.75h1.5c.72 0 1.2-.12 1.45-.35zM51.56 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92h4.74v1.83h-6.79V5.36h6.64zM60.09 7.15v7.48h-2.06V7.15h-2.61V5.36h7.28v1.79h-2.61zM70.81 14.64h-2.06v-3.66l-3.19-5.61h2.23l1.99 3.45 1.99-3.45H74l-3.19 5.61v3.66zM83.99 6.19c.65.55.97 1.4.97 2.55s-.33 1.98-1 2.51-1.68.8-3.04.8h-1.23v2.59h-2.06V5.36h3.26c1.42 0 2.45.28 3.1.83zm-1.51 3.65c.25-.28.37-.69.37-1.22s-.16-.92-.48-1.14c-.32-.23-.82-.34-1.5-.34H79.7v3.12h1.38c.68 0 1.15-.14 1.4-.42zM95.85 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92H96v1.83h-6.79V5.36h6.64z"/></g></svg>
+                </a>
+            </div>
+        </div>
+        
+        <!-- Sidebar component -->
+        <doc-sidebar v-cloak>
+            <template #sidebar-footer>
+                <div class="shrink-0 mt-auto border-t md:bg-transparent md:border-none dark:border-base-border">
+        
+                    <div class="py-3 px-6 md:hidden border-b dark:border-base-border">
+                        <nav>
+                            <ul class="flex flex-wrap justify-center items-center">
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="https://nbonline-5.web.app/">NBonline Web</a>
+                                </li>
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="mailto:hello.nbonline@outlook.com">Support</a>
+                                </li>
+        
+                            </ul>
+                        </nav>
+                    </div>
+        
+                    <a class="flex items-center justify-center flex-nowrap h-16 text-gray-350 dark:text-dark-400 hover:text-gray-600 dark:hover:text-dark-300 transition-colors duration-150 ease-in docs-powered-by" target="_blank" href="https://retype.com/" rel="noopener">
+                        <span class="text-xs whitespace-nowrap">Powered by</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="ml-2" fill="currentColor" width="96" height="20" overflow="visible"><path d="M0 0v20h13.59V0H0zm11.15 17.54H2.44V2.46h8.71v15.08zM15.8 20h2.44V4.67L15.8 2.22zM20.45 6.89V20h2.44V9.34z"/><g><path d="M40.16 8.44c0 1.49-.59 2.45-1.75 2.88l2.34 3.32h-2.53l-2.04-2.96h-1.43v2.96h-2.06V5.36h3.5c1.43 0 2.46.24 3.07.73s.9 1.27.9 2.35zm-2.48 1.1c.26-.23.38-.59.38-1.09 0-.5-.13-.84-.4-1.03s-.73-.28-1.39-.28h-1.54v2.75h1.5c.72 0 1.2-.12 1.45-.35zM51.56 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92h4.74v1.83h-6.79V5.36h6.64zM60.09 7.15v7.48h-2.06V7.15h-2.61V5.36h7.28v1.79h-2.61zM70.81 14.64h-2.06v-3.66l-3.19-5.61h2.23l1.99 3.45 1.99-3.45H74l-3.19 5.61v3.66zM83.99 6.19c.65.55.97 1.4.97 2.55s-.33 1.98-1 2.51-1.68.8-3.04.8h-1.23v2.59h-2.06V5.36h3.26c1.42 0 2.45.28 3.1.83zm-1.51 3.65c.25-.28.37-.69.37-1.22s-.16-.92-.48-1.14c-.32-.23-.82-.34-1.5-.34H79.7v3.12h1.38c.68 0 1.15-.14 1.4-.42zM95.85 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92H96v1.83h-6.79V5.36h6.64z"/></g></svg>
+                    </a>
+                </div>
+            </template>
+        </doc-sidebar>
+
+        <div class="grow min-w-0 bg-body-bg">
+            <!-- Render "toolbar" template here on api pages --><!-- Render page content -->
+<div class="flex">
+    <div id="retype-main" class="min-w-0 p-4 grow md:px-16">
+        <main class="relative pb-12 lg:pt-2">
+            <div class="relative retype-markdown" id="retype-content">
+                <!-- Rendered if sidebar right is enabled -->
+                <div id="retype-sidebar-right-toggle"></div>
+                <doc-page-actions></doc-page-actions>
+
+                <!-- Page content  -->
+<h1 id="nbonline-51-code-examples--recipes">NBonline 5.1 Code Examples &amp; Recipes</h1>
+<p>This document provides a collection of tested, runnable Python code examples designed specifically for execution within <strong>NBonline 5.1</strong>. Each example demonstrates key features of the platform, from scientific computing to deep learning and browser desktop emulation.</p>
+<hr>
+<h2 id="-table-of-contents"><span class="docs-emoji">&#x1F4D1;</span> Table of Contents</h2>
+<ol>
+<li><doc-anchor-trigger to="#1-system--environment-introspection">System &amp; Environment Introspection</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#2-dynamic-package-installation-with-micropip">Dynamic Package Installation with MicroPip</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#3-data-analysis-with-numpy--pandas">Data Analysis with NumPy &amp; Pandas</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#4-inline-visualizations-with-matplotlib">Inline Visualizations with Matplotlib</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#5-physics-simulation-damped-harmonic-oscillator--phase-portrait">Physics Simulation: Damped Harmonic Oscillator &amp; Phase Portrait</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#6-machine-learning-gradient-descent-from-scratch">Machine Learning: Gradient Descent from Scratch</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#7-classification-with-scikit-learn">Classification with Scikit-Learn</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#8-pytorch-25-modern-transformer-block-with-flashattention--rmsnorm">PyTorch 2.5: Modern Transformer Block with FlashAttention &amp; RMSNorm</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#9-relational-database-studio-with-sqlite--pandas">Relational Database Studio with SQLite &amp; Pandas</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#10-desktop-gui-simulator-in-browser-tkinter-application">Desktop GUI Simulator: In-Browser Tkinter Application</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#11-virtual-file-system-vfs-operations">Virtual File System (VFS) Operations</doc-anchor-trigger></li>
+<li><doc-anchor-trigger to="#12-in-cell-unit-testing-with-unittest">In-Cell Unit Testing with <code translate="no" v-pre>unittest</code></doc-anchor-trigger></li>
+</ol>
+<hr>
+<h2 id="1-system--environment-introspection">1. System &amp; Environment Introspection</h2>
+<p>Verify that your Python kernel is running inside Pyodide WebAssembly and check the active environment properties.</p>
+<div id="1-system--environment-introspection-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import sys
+import platform
+import os
+
+print(&quot;=&quot; * 50)
+print(&quot;🐍 NBonline Runtime Diagnostics&quot;)
+print(&quot;=&quot; * 50)
+print(f&quot;Python Version : {sys.version.split()[0]}&quot;)
+print(f&quot;Platform       : {platform.platform()}&quot;)
+print(f&quot;System Engine  : {sys.platform} (WebAssembly Pyodide)&quot;)
+print(f&quot;Byte Order     : {sys.byteorder}&quot;)
+print(f&quot;Recursion Limit: {sys.getrecursionlimit()}&quot;)
+print(&quot;=&quot; * 50)</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="2-dynamic-package-installation-with-micropip">2. Dynamic Package Installation with MicroPip</h2>
+<p>NBonline allows you to install pure Python packages and Pyodide wheels directly at runtime from PyPI using <code translate="no" v-pre>micropip</code>.</p>
+<div id="2-dynamic-package-installation-with-micropip-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import micropip
+
+print(&quot;Fetching 'tabulate' from PyPI...&quot;)
+await micropip.install(&quot;tabulate&quot;)
+
+from tabulate import tabulate
+
+data = [
+    [&quot;Groq LLaMA 3.3&quot;, &quot;Cloud API&quot;, &quot;300+ tok/s&quot;, &quot;High&quot;],
+    [&quot;WebLLM&quot;, &quot;WebGPU Local&quot;, &quot;40-60 tok/s&quot;, &quot;Zero Telemetry&quot;],
+    [&quot;Transformers.js&quot;, &quot;CPU/WASM Local&quot;, &quot;15-25 tok/s&quot;, &quot;Lightweight&quot;],
+    [&quot;PyTorch 2.5&quot;, &quot;WebAssembly&quot;, &quot;Tensor Native&quot;, &quot;Client-Side&quot;],
+]
+
+headers = [&quot;AI Engine&quot;, &quot;Execution Tier&quot;, &quot;Performance&quot;, &quot;Privacy Level&quot;]
+print(tabulate(data, headers=headers, tablefmt=&quot;fancy_grid&quot;))</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="3-data-analysis-with-numpy--pandas">3. Data Analysis with NumPy &amp; Pandas</h2>
+<p>Perform vector calculations and structured dataset operations with complete in-memory speed.</p>
+<div id="3-data-analysis-with-numpy--pandas-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import numpy as np
+import pandas as pd
+
+# Set deterministic seed
+np.random.seed(42)
+
+# Generate synthetic telemetry data
+timestamps = pd.date_range(&quot;2026-07-01&quot;, periods=10, freq=&quot;D&quot;)
+cpu_load = np.random.uniform(20.0, 95.0, size=10).round(2)
+memory_mb = np.random.uniform(256.0, 1024.0, size=10).round(1)
+error_count = np.random.poisson(lam=1.5, size=10)
+
+df = pd.DataFrame({
+    &quot;Timestamp&quot;: timestamps,
+    &quot;CPU_Load_Pct&quot;: cpu_load,
+    &quot;Memory_MB&quot;: memory_mb,
+    &quot;Errors&quot;: error_count
+})
+
+# Feature engineering
+df[&quot;Status&quot;] = np.where(df[&quot;CPU_Load_Pct&quot;] &gt; 80, &quot;HIGH&quot;, &quot;NORMAL&quot;)
+
+print(&quot;Telemetry Summary Statistics:&quot;)
+print(df.describe().round(2))
+print(&quot;\nFirst 5 Records:&quot;)
+print(df.head())</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="4-inline-visualizations-with-matplotlib">4. Inline Visualizations with Matplotlib</h2>
+<p>Matplotlib figures automatically render high-contrast vector charts inline directly beneath the execution cell.</p>
+<div id="4-inline-visualizations-with-matplotlib-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import matplotlib.pyplot as plt
+import numpy as np
+
+# Data generation
+x = np.linspace(0, 10, 300)
+y1 = np.sin(x)
+y2 = np.cos(x)
+y3 = np.exp(-x / 4) * np.sin(2 * x)
+
+# Styling for dark IDE themes
+plt.figure(figsize=(9, 4.5), facecolor='#0b1326')
+ax = plt.axes()
+ax.set_facecolor('#131d36')
+
+# Plot curves
+plt.plot(x, y1, color='#00e676', lw=2.2, label='sin(x)')
+plt.plot(x, y2, color='#38bdf8', lw=2.0, linestyle='--', label='cos(x)')
+plt.plot(x, y3, color='#f59e0b', lw=2.2, label='exp(-x/4)*sin(2x)')
+
+# Labeling &amp; aesthetics
+plt.title(&quot;NBonline 5.1 Vector Graphics Visualizer&quot;, color='#e6eef8', fontsize=13, pad=12)
+plt.xlabel(&quot;Independent Variable (x)&quot;, color='#9fb0c8', fontsize=11)
+plt.ylabel(&quot;Amplitude&quot;, color='#9fb0c8', fontsize=11)
+ax.tick_params(colors='#9fb0c8')
+plt.grid(True, linestyle=':', alpha=0.35, color='#7c5cff')
+plt.legend(facecolor='#1a243d', edgecolor='#7c5cff', labelcolor='#e6eef8', loc='upper right')
+
+plt.tight_layout()
+plt.show()</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="5-physics-simulation-damped-harmonic-oscillator--phase-portrait">5. Physics Simulation: Damped Harmonic Oscillator &amp; Phase Portrait</h2>
+<p>Demonstrate differential mechanics using NumPy and dual subplot rendering.</p>
+<div id="5-physics-simulation-damped-harmonic-oscillator--phase-portrait-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import numpy as np
+import matplotlib.pyplot as plt
+
+# Time vector
+t = np.linspace(0, 12, 600)
+omega = 2.5
+gammas = [0.15, 0.45, 0.90]
+colors = ['#00e676', '#38bdf8', '#f59e0b']
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4.2), facecolor='#0b1326')
+
+for gamma, color in zip(gammas, colors):
+    # Underdamped oscillation: x(t) = exp(-γt) * cos(ωt)
+    x = np.exp(-gamma * t) * np.cos(omega * t)
+    # Velocity: dx/dt
+    v = -gamma * x - omega * np.exp(-gamma * t) * np.sin(omega * t)
+    
+    # 1. Time Domain x(t)
+    ax1.plot(t, x, color=color, lw=2.0, label=f'γ = {gamma}')
+    # 2. Phase Portrait (v vs x)
+    ax2.plot(x, v, color=color, lw=1.8, label=f'γ = {gamma}')
+
+# Time domain plot configuration
+ax1.set_facecolor('#131d36')
+ax1.set_title('Time Domain: Displacement x(t)', color='#e6eef8', fontsize=11)
+ax1.set_xlabel('Time (seconds)', color='#9fb0c8')
+ax1.set_ylabel('Displacement (x)', color='#9fb0c8')
+ax1.tick_params(colors='#9fb0c8')
+ax1.grid(True, linestyle=':', alpha=0.3, color='#00e676')
+ax1.legend(facecolor='#1a243d', edgecolor='#00e676', labelcolor='#e6eef8')
+
+# Phase portrait configuration
+ax2.set_facecolor('#131d36')
+ax2.set_title('Phase Space: Velocity vs Position', color='#e6eef8', fontsize=11)
+ax2.set_xlabel('Position (x)', color='#9fb0c8')
+ax2.set_ylabel('Velocity (v)', color='#9fb0c8')
+ax2.tick_params(colors='#9fb0c8')
+ax2.grid(True, linestyle=':', alpha=0.3, color='#38bdf8')
+ax2.legend(facecolor='#1a243d', edgecolor='#38bdf8', labelcolor='#e6eef8')
+
+plt.tight_layout()
+plt.show()</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="6-machine-learning-gradient-descent-from-scratch">6. Machine Learning: Gradient Descent from Scratch</h2>
+<p>Fit a linear regression model using vectorized Batch Gradient Descent with zero external ML dependencies.</p>
+<div id="6-machine-learning-gradient-descent-from-scratch-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import numpy as np
+
+# 1. Generate synthetic dataset
+np.random.seed(42)
+N = 100
+X = np.linspace(-2.5, 2.5, N)
+true_w, true_b = 3.2, -1.4
+noise = np.random.normal(0, 0.5, N)
+y = true_w * X + true_b + noise
+
+# 2. Initialize weights and hyperparameters
+w, b = 0.0, 0.0
+learning_rate = 0.05
+epochs = 200
+
+# 3. Training Loop
+for epoch in range(1, epochs + 1):
+    # Forward pass: y_pred = w * X + b
+    y_pred = w * X + b
+    
+    # Compute Mean Squared Error (MSE)
+    loss = np.mean((y_pred - y) ** 2)
+    
+    # Compute analytical gradients
+    dw = (2 / N) * np.sum((y_pred - y) * X)
+    db = (2 / N) * np.sum(y_pred - y)
+    
+    # Parameter updates
+    w -= learning_rate * dw
+    b -= learning_rate * db
+    
+    if epoch % 40 == 0:
+        print(f&quot;Epoch {epoch:3d} | Loss: {loss:.5f} | w: {w:.4f} | b: {b:.4f}&quot;)
+
+print(&quot;\nFinal Learned Parameters vs Ground Truth:&quot;)
+print(f&quot;w: {w:.4f} (True: {true_w})&quot;)
+print(f&quot;b: {b:.4f} (True: {true_b})&quot;)</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="7-classification-with-scikit-learn">7. Classification with Scikit-Learn</h2>
+<p>Train a Random Forest classifier in the browser and evaluate precision, recall, and accuracy metrics.</p>
+<div id="7-classification-with-scikit-learn-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import classification_report, accuracy_score
+
+# 1. Load data
+iris = load_iris()
+X, y = iris.data, iris.target
+
+# 2. Train/Test Split (75% train, 25% test)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, random_state=42, stratify=y
+)
+
+# 3. Model Training
+clf = RandomForestClassifier(n_estimators=30, random_state=42)
+clf.fit(X_train, y_train)
+
+# 4. Evaluation
+predictions = clf.predict(X_test)
+acc = accuracy_score(y_test, predictions)
+
+print(f&quot;🎯 Model Accuracy: {acc * 100:.2f}%\n&quot;)
+print(&quot;Classification Report:&quot;)
+print(classification_report(y_test, predictions, target_names=iris.target_names))</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="8-pytorch-25-modern-transformer-block-with-flashattention--rmsnorm">8. PyTorch 2.5: Modern Transformer Block with FlashAttention &amp; RMSNorm</h2>
+<p>Execute deep learning tensor models inside Pyodide using PyTorch 2.5 with modern Scaled Dot-Product Attention (SDPA) and RMSNorm.</p>
+<div id="8-pytorch-25-modern-transformer-block-with-flashattention--rmsnorm-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class ModernTransformerBlock(nn.Module):
+    &quot;&quot;&quot;
+    State-of-the-art Transformer Decoder Block incorporating:
+    - Pre-RMSNorm
+    - Multi-Head Scaled Dot-Product Attention (SDPA FlashAttention)
+    - SwiGLU Feed-Forward Network
+    &quot;&quot;&quot;
+    def __init__(self, d_model: int = 128, n_heads: int = 4):
+        super().__init__()
+        self.d_model = d_model
+        self.n_heads = n_heads
+        self.head_dim = d_model // n_heads
+        
+        # Normalization layers
+        self.norm1 = nn.RMSNorm(d_model) if hasattr(nn, 'RMSNorm') else nn.LayerNorm(d_model)
+        self.norm2 = nn.RMSNorm(d_model) if hasattr(nn, 'RMSNorm') else nn.LayerNorm(d_model)
+        
+        # Self-Attention Projections
+        self.qkv = nn.Linear(d_model, d_model * 3)
+        self.out_proj = nn.Linear(d_model, d_model)
+        
+        # SwiGLU Feed-Forward Projections
+        self.ffn_gate = nn.Linear(d_model, d_model * 2)
+        self.ffn_up = nn.Linear(d_model, d_model * 2)
+        self.ffn_down = nn.Linear(d_model * 2, d_model)
+
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
+        B, S, D = x.shape
+        
+        # 1. Multi-Head Scaled Dot-Product Attention
+        residual = x
+        norm_x = self.norm1(x)
+        qkv = self.qkv(norm_x).chunk(3, dim=-1)
+        q, k, v = [t.view(B, S, self.n_heads, self.head_dim).transpose(1, 2) for t in qkv]
+        
+        attn_out = F.scaled_dot_product_attention(q, k, v)
+        attn_out = attn_out.transpose(1, 2).contiguous().view(B, S, D)
+        x = residual + self.out_proj(attn_out)
+        
+        # 2. SwiGLU FFN Block
+        residual = x
+        norm_x = self.norm2(x)
+        gate = F.silu(self.ffn_gate(norm_x))
+        up = self.ffn_up(norm_x)
+        x = residual + self.ffn_down(gate * up)
+        
+        return x
+
+# Execute forward pass
+with torch.inference_mode():
+    batch_size, seq_len, embed_dim = 2, 16, 128
+    dummy_input = torch.randn(batch_size, seq_len, embed_dim)
+    model = ModernTransformerBlock(d_model=embed_dim, n_heads=4)
+    output = model(dummy_input)
+
+print(f&quot;Input Shape : {dummy_input.shape}&quot;)
+print(f&quot;Output Shape: {output.shape}&quot;)
+print(f&quot;Parameters  : {sum(p.numel() for p in model.parameters()):,} weights&quot;)</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="9-relational-database-studio-with-sqlite--pandas">9. Relational Database Studio with SQLite &amp; Pandas</h2>
+<p>Run embedded SQL queries directly inside your notebook using the built-in SQLite engine.</p>
+<div id="9-relational-database-studio-with-sqlite--pandas-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import sqlite3
+import pandas as pd
+
+# Connect to an in-memory SQLite database
+conn = sqlite3.connect(&quot;:memory:&quot;)
+cursor = conn.cursor()
+
+# 1. Create relational schema
+cursor.execute(&quot;&quot;&quot;
+CREATE TABLE developers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    specialty TEXT NOT NULL,
+    years_experience INTEGER,
+    contributions INTEGER
+);
+&quot;&quot;&quot;)
+
+# 2. Insert sample records
+sample_data = [
+    (&quot;Alice Smith&quot;, &quot;Deep Learning&quot;, 6, 142),
+    (&quot;Bob Jones&quot;, &quot;WebAssembly Systems&quot;, 4, 89),
+    (&quot;Clara Vance&quot;, &quot;Data Engineering&quot;, 8, 230),
+    (&quot;David Miller&quot;, &quot;Frontend IDE&quot;, 5, 115),
+]
+cursor.executemany(&quot;&quot;&quot;
+INSERT INTO developers (name, specialty, years_experience, contributions)
+VALUES (?, ?, ?, ?)
+&quot;&quot;&quot;, sample_data)
+conn.commit()
+
+# 3. Query via Pandas
+query = &quot;&quot;&quot;
+SELECT specialty, 
+       COUNT(*) AS dev_count, 
+       AVG(years_experience) AS avg_exp, 
+       SUM(contributions) AS total_contribs
+FROM developers
+GROUP BY specialty
+ORDER BY total_contribs DESC;
+&quot;&quot;&quot;
+
+summary_df = pd.read_sql_query(query, conn)
+print(&quot;Relational Query Results:&quot;)
+print(summary_df)</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="10-desktop-gui-simulator-in-browser-tkinter-application">10. Desktop GUI Simulator: In-Browser Tkinter Application</h2>
+<p>NBonline includes an HTML5 Canvas event loop that emulates desktop Tkinter windows inside the browser.</p>
+<div id="10-desktop-gui-simulator-in-browser-tkinter-application-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import tkinter as tk
+
+# Initialize the simulated desktop window
+root = tk.Tk()
+root.title(&quot;NBonline Tkinter Desktop Simulator&quot;)
+root.geometry(&quot;380x240&quot;)
+
+# State variable
+counter = 0
+
+def on_click():
+    global counter
+    counter += 1
+    status_label.config(text=f&quot;Total Clicks: {counter}&quot;)
+
+title_label = tk.Label(root, text=&quot;In-Browser Desktop Emulation&quot;, font=(&quot;Helvetica&quot;, 13, &quot;bold&quot;), pady=10)
+title_label.pack()
+
+desc_label = tk.Label(root, text=&quot;Running native Tkinter widgets via WebAssembly canvas!&quot;, fg=&quot;#555&quot;)
+desc_label.pack(pady=5)
+
+action_button = tk.Button(root, text=&quot;Increment Counter&quot;, command=on_click, padx=12, pady=6, bg=&quot;#4f46e5&quot;, fg=&quot;white&quot;)
+action_button.pack(pady=10)
+
+status_label = tk.Label(root, text=&quot;Total Clicks: 0&quot;, font=(&quot;Helvetica&quot;, 11))
+status_label.pack(pady=5)
+
+# Start event loop
+root.mainloop()</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="11-virtual-file-system-vfs-operations">11. Virtual File System (VFS) Operations</h2>
+<p>Files written using standard Python file idioms (<code translate="no" v-pre>open()</code>, <code translate="no" v-pre>with</code>, <code translate="no" v-pre>os</code>) persist across sessions in IndexedDB.</p>
+<div id="11-virtual-file-system-vfs-operations-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import json
+import os
+
+# 1. Write structured JSON configuration to Virtual File System
+config = {
+    &quot;project&quot;: &quot;NBonline Deep Research&quot;,
+    &quot;version&quot;: &quot;5.1.0&quot;,
+    &quot;theme&quot;: &quot;dark-emerald&quot;,
+    &quot;hardware_acceleration&quot;: &quot;WebGPU&quot;,
+    &quot;packages&quot;: [&quot;torch&quot;, &quot;numpy&quot;, &quot;pandas&quot;, &quot;matplotlib&quot;]
+}
+
+filename = &quot;workspace_config.json&quot;
+
+with open(filename, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+    json.dump(config, f, indent=4)
+
+print(f&quot;Saved '{filename}' to IndexedDB Virtual File System.&quot;)
+
+# 2. Verify file exists on local VFS
+if os.path.exists(filename):
+    size_bytes = os.path.getsize(filename)
+    print(f&quot;File Size: {size_bytes} bytes&quot;)
+
+# 3. Read file back
+with open(filename, &quot;r&quot;, encoding=&quot;utf-8&quot;) as f:
+    loaded_config = json.load(f)
+
+print(&quot;Loaded Config:&quot;, loaded_config[&quot;project&quot;], f&quot;(v{loaded_config['version']})&quot;)</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="12-in-cell-unit-testing-with-unittest">12. In-Cell Unit Testing with <code translate="no" v-pre>unittest</code></h2>
+<p>Write and execute automated test suites directly inside a notebook cell.</p>
+<div id="12-in-cell-unit-testing-with-unittest-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import unittest
+
+def calculate_bmi(weight_kg: float, height_m: float) -&gt; float:
+    &quot;&quot;&quot;Calculates Body Mass Index (BMI).&quot;&quot;&quot;
+    if height_m &lt;= 0:
+        raise ValueError(&quot;Height must be greater than zero.&quot;)
+    if weight_kg &lt;= 0:
+        raise ValueError(&quot;Weight must be greater than zero.&quot;)
+    return round(weight_kg / (height_m ** 2), 2)
+
+class TestBmiCalculator(unittest.TestCase):
+    def test_standard_values(self):
+        self.assertEqual(calculate_bmi(70, 1.75), 22.86)
+
+    def test_zero_height_raises(self):
+        with self.assertRaises(ValueError):
+            calculate_bmi(70, 0)
+
+    def test_negative_weight_raises(self):
+        with self.assertRaises(ValueError):
+            calculate_bmi(-60, 1.75)
+
+# Execute tests within the current cell without exiting the kernel
+suite = unittest.TestLoader().loadTestsFromTestCase(TestBmiCalculator)
+runner = unittest.TextTestRunner(verbosity=2)
+runner.run(suite)</code></pre>
+</doc-codeblock></div>
+
+                
+                <!-- Required only on API pages -->
+                <doc-toolbar-member-filter-no-results></doc-toolbar-member-filter-no-results>
+            </div>
+            <footer id="retype-content-footer" class="clear-both">
+            
+                <nav id="retype-nextprev" class="print:hidden flex mt-14">
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 h-full flex items-center break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-l-lg transition-colors duration-150 relative hover:z-5" href="../gettingstarted/">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="mr-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19 11H7.41l5.29-5.29a.996.996 0 10-1.41-1.41l-7 7a1 1 0 000 1.42l7 7a1.024 1.024 0 001.42-.01.996.996 0 000-1.41L7.41 13H19c.55 0 1-.45 1-1s-.45-1-1-1z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                            <span>
+                                <span class="block text-xs font-normal text-base-text-muted">Previous</span>
+                                <span class="block mt-1">Getting Started with N​Bonline 5.​1</span>
+                            </span>
+                        </a>
+                    </div>
+            
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 -mx-px h-full flex items-center justify-end break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-r-lg transition-colors duration-150 relative hover:z-5" href="../privacypolicy/">
+                            <span>
+                                <span class="block text-xs font-normal text-right text-base-text-muted">Next</span>
+                                <span class="block mt-1">Privacy Policy — N​Bonline Studios</span>
+                            </span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="ml-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19.92 12.38a1 1 0 00-.22-1.09l-7-7a.996.996 0 10-1.41 1.41l5.3 5.3H5c-.55 0-1 .45-1 1s.45 1 1 1h11.59l-5.29 5.29a.996.996 0 000 1.41c.19.2.44.3.7.3s.51-.1.71-.29l7-7c.09-.09.16-.21.21-.33z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                        </a>
+                    </div>
+                </nav>
+            </footer>
+        </main>
+
+        <div id="retype-page-footer" class="print:border-none border-t border-base-border pt-6 mb-8">
+            <footer class="flex flex-wrap items-center justify-between print:justify-center">
+                <div id="retype-footer-links" class="print:hidden">
+                    <ul class="flex flex-wrap items-center text-sm">
+                    </ul>
+                </div>
+                <div id="retype-copyright" class="print:justify-center py-2 text-footer-text font-footer-link text-sm leading-relaxed"><p>© Copyright 2026 NBonline Studios. All rights reserved.</p></div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Rendered if sidebar right is enabled -->
+    <!-- Sidebar right skeleton-->
+    <div v-cloak class="fixed top-0 bottom-0 right-0 translate-x-full bg-sidebar-right-bg border-sidebar-right-border lg:sticky lg:border-l lg:shrink-0 lg:pt-6 lg:translate-x-0 sm:w-1/2 lg:w-64 lg:z-0 md:w-104 sidebar-right skeleton">
+        <div class="pl-5">
+            <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+        </div>
+    </div>
+
+    <!-- User should be able to hide sidebar right -->
+    <doc-sidebar-right v-cloak></doc-sidebar-right>
+</div>
+
+        </div>
+    </div>
+
+    <doc-search-mobile></doc-search-mobile>
+    <doc-back-to-top></doc-back-to-top>
+</div>
+
+
+    <div id="retype-overlay-target"></div>
+
+        <script data-cfasync="false">window.__DOCS__ = { "title": "NBonline 5.1 Code Examples & Recipes", level: 1, icon: "file", hasPrism: true, hasInstagram: false, hasMermaid: false, hasMath: false, tocDepth: 23, "md": "/examples.md" }</script>
+</body>
+</html>

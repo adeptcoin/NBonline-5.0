@@ -42,6 +42,9 @@ const POPULAR_PACKAGES: PopularPackage[] = [
   { name: 'requests', category: 'Networking', description: 'HTTP requests library for Python' },
   { name: 'statsmodels', category: 'Statistics', description: 'Econometric and statistical modeling' },
   { name: 'regex', category: 'Text & Parsing', description: 'Advanced alternative regular expressions' },
+  { name: 'colorama', category: 'CLI & Colors', description: 'Cross-platform colored terminal text & background styling', installedByDefault: true },
+  { name: 'termcolor', category: 'CLI & Colors', description: 'ANSI color formatting & highlights for terminal output', installedByDefault: true },
+  { name: 'rich', category: 'CLI & Colors', description: 'Rich text and beautiful terminal formatting in Python' },
 ];
 
 export const NotebookPipModal: React.FC<PipModalProps> = ({

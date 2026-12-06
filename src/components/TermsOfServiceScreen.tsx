@@ -53,7 +53,7 @@ export const TermsOfServiceScreen: React.FC<NavigationProps> = ({ onNavigate }) 
             NBonline Studios • Client-Side Python & Developer Tooling Agreement
           </p>
           <div className="mt-3 inline-block px-3 py-1 rounded-full text-xs font-mono bg-white/5 border border-white/10 text-[#86efac]">
-            Last updated: September 2026 • Notebook 5.0 • Effective Worldwide
+            Last updated: September 2026 • Notebook 5.1 • Effective Worldwide
           </div>
         </div>
 

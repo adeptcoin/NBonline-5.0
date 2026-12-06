@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.843575915200">
+
+    <!-- See retype.com -->
+    <meta name="generator" content="Retype 4.6.0">
+
+    <!-- Primary Meta Tags -->
+    <title>Chapter 12: Modules, Packages &amp; Beyond</title>
+    <meta name="title" content="Chapter 12: Modules, Packages & Beyond">
+    <meta name="description" content="As your programs expand, organizing code across modular files and leveraging community libraries becomes essential.">
+
+    <!-- Canonical -->
+    <link rel="canonical" href="https://docs.nbonline.org/python-course/12-modules-and-packages/">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="https://docs.nbonline.org/sitemap.xml">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://docs.nbonline.org/python-course/12-modules-and-packages/">
+    <meta property="og:title" content="Chapter 12: Modules, Packages & Beyond">
+    <meta property="og:description" content="As your programs expand, organizing code across modular files and leveraging community libraries becomes essential.">
+    <meta property="og:site_name" content="NBonline Docs">
+    <meta property="og:locale" content="en_US">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://docs.nbonline.org/python-course/12-modules-and-packages/">
+    <meta name="twitter:title" content="Chapter 12: Modules, Packages & Beyond">
+    <meta name="twitter:description" content="As your programs expand, organizing code across modular files and leveraging community libraries becomes essential.">
+
+    <!-- Alternate Markdown -->
+    <link rel="alternate" type="text/markdown" href="https://docs.nbonline.org/python-course/12-modules-and-packages.md">
+
+    <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
+
+    <link href="../../resources/css/retype.css?v=4.6.0.843575915200" rel="stylesheet">
+
+    <script data-cfasync="false" src="../../resources/js/config.js?v=4.6.0.843575915200" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../resources/js/lunr.js?v=4.6.0.843575915200" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../resources/js/prism.js?v=4.6.0.843575915200" defer></script>
+    <link href="../../resources/css/katex.css?v=4.6.0" rel="stylesheet">
+    <script id="katex-js" data-cfasync="false" src="../../resources/js/katex.js?v=4.6.0" defer></script>
+</head>
+<body>
+    <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
+    <div class="absolute bottom-0 left-0" style="top: 5rem; right: 50%"></div>
+
+    <header id="retype-header" class="sticky top-0 z-30 flex w-full h-16 bg-header-bg border-b border-header-border md:h-20">
+        <div class="container relative flex items-center justify-between pr-6 grow md:justify-start">
+            <!-- Mobile menu button skeleton -->
+            <button v-cloak class="skeleton retype-mobile-menu-button flex items-center justify-center shrink-0 overflow-hidden dark:text-white focus:outline-hidden rounded-full w-10 h-10 ml-3.5 md:hidden"><svg xmlns="http://www.w3.org/2000/svg" class="mb-px shrink-0" width="24" height="24" viewBox="0 0 24 24" role="presentation" style="margin-bottom: 0px;"><g fill="currentColor"><path d="M2 4h20v2H2zM2 11h20v2H2zM2 18h20v2H2z"></path></g></svg></button>
+            <div v-cloak id="retype-sidebar-left-toggle-button"></div>
+    
+            <!-- Logo -->
+            <div class="flex items-center justify-between h-full py-2 md:w-75">
+                <div class="flex items-center px-2 md:px-6">
+                    <a id="retype-branding-logo" href="https://nbonline-5.web.app/docs/index.html" class="flex items-center leading-snug text-xl">
+                    <svg class="w-8 h-8 mr-4 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="64" height="64" rx="16" fill="#040a12"/>
+                        <rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="url(#nb-doc-glow)" stroke-opacity="0.4" stroke-width="1.5"/>
+                        <defs>
+                            <linearGradient id="nb-doc-glow" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#00e676"/>
+                                <stop offset="50%" stop-color="#00e5ff"/>
+                                <stop offset="100%" stop-color="#3b82f6"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M16 46V18L30 46V18" stroke="#00e676" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M33 18H42C46.2 18 49 20.8 49 24.5C49 28.2 46.2 31 42 31H33" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M33 31H43.5C48 31 51 33.8 51 38.5C51 43.2 48 46 43.5 46H33" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="48" cy="18" r="2" fill="#00e676"/>
+                    </svg>
+                    <span class="dark:text-white font-bold line-clamp-1 md:line-clamp-2">NBonline Docs</span>
+                    </a><span id="retype-branding-label" class="inline-flex mt-1 px-2 py-1 ml-4 text-xs font-medium leading-none items-center rounded-md bg-branding-label-bg text-branding-label-text ring-1 ring-branding-label-border ring-inset md:inline-block">5.1</span>
+                </div>
+    
+                <span class="hidden h-8 border-r md:inline-block border-base-border"></span>
+            </div>
+    
+            <div class="flex justify-between md:grow">
+                <!-- Top Nav -->
+                <nav id="retype-header-nav" class="hidden md:flex">
+                    <ul class="flex flex-col mb-4 md:pl-16 md:mb-0 md:flex-row md:items-center">
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="https://nbonline-5.web.app/">NBonline Web</a>
+                        </li>
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="mailto:hello.nbonline@outlook.com">Support</a>
+                        </li>
+    
+                    </ul>
+                </nav>
+    
+                <div v-cloak class="flex justify-end grow">
+                    <div id="retype-mobile-search-button"></div>
+                    <doc-search-desktop></doc-search-desktop>
+    
+                    <doc-theme-switch class="lg:ml-2"></doc-theme-switch>
+                    <doc-history></doc-history>
+                </div>
+            </div>
+        </div>
+    </header>
+
+
+    <div id="retype-container" class="container relative flex bg-white">
+        <!-- Sidebar Skeleton -->
+        <div v-cloak class="fixed flex flex-col shrink-0 duration-300 ease-in-out bg-sidebar-left-bg border-sidebar-left-border sidebar top-20 w-75 border-r h-screen md:sticky transition-transform skeleton">
+        
+            <div class="flex items-center h-16 px-6">
+                <input id="retype-filter-input-mock" class="w-full h-10 pl-8 px-3 py-2 transition-colors duration-200 ease-linear bg-filter-bg border border-filter-border rounded-lg shadow-none md:text-sm hover:border-filter-border-hover focus:outline-hidden focus:border-filter-border-focus placeholder-filter-placeholder" type="text">
+            </div>
+        
+            <div class="pl-6 mt-1 mb-4">
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            </div>
+        
+            <div class="shrink-0 mt-auto bg-transparent dark:border-base-border">
+                <a class="flex items-center justify-center flex-nowrap h-16 text-gray-350 dark:text-dark-400 hover:text-gray-600 dark:hover:text-dark-300 transition-colors duration-150 ease-in docs-powered-by" target="_blank" href="https://retype.com/" rel="noopener">
+                    <span class="text-xs whitespace-nowrap">Powered by</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="ml-2" fill="currentColor" width="96" height="20" overflow="visible"><path d="M0 0v20h13.59V0H0zm11.15 17.54H2.44V2.46h8.71v15.08zM15.8 20h2.44V4.67L15.8 2.22zM20.45 6.89V20h2.44V9.34z"/><g><path d="M40.16 8.44c0 1.49-.59 2.45-1.75 2.88l2.34 3.32h-2.53l-2.04-2.96h-1.43v2.96h-2.06V5.36h3.5c1.43 0 2.46.24 3.07.73s.9 1.27.9 2.35zm-2.48 1.1c.26-.23.38-.59.38-1.09 0-.5-.13-.84-.4-1.03s-.73-.28-1.39-.28h-1.54v2.75h1.5c.72 0 1.2-.12 1.45-.35zM51.56 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92h4.74v1.83h-6.79V5.36h6.64zM60.09 7.15v7.48h-2.06V7.15h-2.61V5.36h7.28v1.79h-2.61zM70.81 14.64h-2.06v-3.66l-3.19-5.61h2.23l1.99 3.45 1.99-3.45H74l-3.19 5.61v3.66zM83.99 6.19c.65.55.97 1.4.97 2.55s-.33 1.98-1 2.51-1.68.8-3.04.8h-1.23v2.59h-2.06V5.36h3.26c1.42 0 2.45.28 3.1.83zm-1.51 3.65c.25-.28.37-.69.37-1.22s-.16-.92-.48-1.14c-.32-.23-.82-.34-1.5-.34H79.7v3.12h1.38c.68 0 1.15-.14 1.4-.42zM95.85 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92H96v1.83h-6.79V5.36h6.64z"/></g></svg>
+                </a>
+            </div>
+        </div>
+        
+        <!-- Sidebar component -->
+        <doc-sidebar v-cloak>
+            <template #sidebar-footer>
+                <div class="shrink-0 mt-auto border-t md:bg-transparent md:border-none dark:border-base-border">
+        
+                    <div class="py-3 px-6 md:hidden border-b dark:border-base-border">
+                        <nav>
+                            <ul class="flex flex-wrap justify-center items-center">
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="https://nbonline-5.web.app/">NBonline Web</a>
+                                </li>
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="mailto:hello.nbonline@outlook.com">Support</a>
+                                </li>
+        
+                            </ul>
+                        </nav>
+                    </div>
+        
+                    <a class="flex items-center justify-center flex-nowrap h-16 text-gray-350 dark:text-dark-400 hover:text-gray-600 dark:hover:text-dark-300 transition-colors duration-150 ease-in docs-powered-by" target="_blank" href="https://retype.com/" rel="noopener">
+                        <span class="text-xs whitespace-nowrap">Powered by</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="ml-2" fill="currentColor" width="96" height="20" overflow="visible"><path d="M0 0v20h13.59V0H0zm11.15 17.54H2.44V2.46h8.71v15.08zM15.8 20h2.44V4.67L15.8 2.22zM20.45 6.89V20h2.44V9.34z"/><g><path d="M40.16 8.44c0 1.49-.59 2.45-1.75 2.88l2.34 3.32h-2.53l-2.04-2.96h-1.43v2.96h-2.06V5.36h3.5c1.43 0 2.46.24 3.07.73s.9 1.27.9 2.35zm-2.48 1.1c.26-.23.38-.59.38-1.09 0-.5-.13-.84-.4-1.03s-.73-.28-1.39-.28h-1.54v2.75h1.5c.72 0 1.2-.12 1.45-.35zM51.56 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92h4.74v1.83h-6.79V5.36h6.64zM60.09 7.15v7.48h-2.06V7.15h-2.61V5.36h7.28v1.79h-2.61zM70.81 14.64h-2.06v-3.66l-3.19-5.61h2.23l1.99 3.45 1.99-3.45H74l-3.19 5.61v3.66zM83.99 6.19c.65.55.97 1.4.97 2.55s-.33 1.98-1 2.51-1.68.8-3.04.8h-1.23v2.59h-2.06V5.36h3.26c1.42 0 2.45.28 3.1.83zm-1.51 3.65c.25-.28.37-.69.37-1.22s-.16-.92-.48-1.14c-.32-.23-.82-.34-1.5-.34H79.7v3.12h1.38c.68 0 1.15-.14 1.4-.42zM95.85 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92H96v1.83h-6.79V5.36h6.64z"/></g></svg>
+                    </a>
+                </div>
+            </template>
+        </doc-sidebar>
+
+        <div class="grow min-w-0 bg-body-bg">
+            <!-- Render "toolbar" template here on api pages --><!-- Render page content -->
+<div class="flex">
+    <div id="retype-main" class="min-w-0 p-4 grow md:px-16">
+        <main class="relative pb-12 lg:pt-2">
+            <div class="relative retype-markdown" id="retype-content">
+                <!-- Rendered if sidebar right is enabled -->
+                <div id="retype-sidebar-right-toggle"></div>
+                <doc-page-actions></doc-page-actions>
+
+                <!-- Page content  -->
+<h1 id="chapter-12-modules-packages--beyond">Chapter 12: Modules, Packages &amp; Beyond</h1>
+<p>As your programs expand, organizing code across modular files and leveraging community libraries becomes essential.</p>
+<hr>
+<h2 id="-1-modules-and-the-import-statement"><span class="docs-emoji">&#x1F4E6;</span> 1. Modules and the <code translate="no" v-pre>import</code> Statement</h2>
+<p>A <strong>module</strong> is simply a Python file (<code translate="no" v-pre>.py</code>) containing definitions, functions, and statements. A <strong>package</strong> is a directory of modules.</p>
+<h3 id="importing-styles">Importing Styles:</h3>
+<div id="importing-styles-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python"># 1. Import entire module
+import math
+print(math.sqrt(144))
+
+# 2. Import specific members
+from math import pi, sin, cos
+print(sin(pi / 2))
+
+# 3. Import with an alias (industry standard for scientific libraries)
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt</code></pre>
+</doc-codeblock></div>
+<h3 id="the-if-__name__--__main__-idiom">The <code translate="no" v-pre>if __name__ == &quot;__main__&quot;:</code> Idiom</h3>
+<p>When a file is executed directly, Python sets <code translate="no" v-pre>__name__</code> to <code translate="no" v-pre>&quot;__main__&quot;</code>. When imported as a module, <code translate="no" v-pre>__name__</code> is set to the file&#x27;s module name:</p>
+<div id="the-if-__name__--__main__-idiom-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">def compute_area(width: float, height: float) -&gt; float:
+    return width * height
+
+# Only run when executed as a standalone script:
+if __name__ == &quot;__main__&quot;:
+    print(&quot;Running self-test...&quot;)
+    assert compute_area(5, 4) == 20
+    print(&quot;All tests passed.&quot;)</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="-2-standard-library-powerhouse-modules"><span class="docs-emoji">&#x1F48E;</span> 2. Standard Library Powerhouse Modules</h2>
+<p>Python comes with a rich standard library (&quot;batteries included&quot;):</p>
+<h3 id="math--random"><code translate="no" v-pre>math</code> &amp; <code translate="no" v-pre>random</code>:</h3>
+<div id="math--random-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import math
+import random
+
+print(&quot;Hypotenuse:&quot;, math.hypot(3, 4)) # 5.0
+print(&quot;Factorial :&quot;, math.factorial(6))  # 720
+
+# Reproducible randomness
+random.seed(42)
+choices = [&quot;PyTorch&quot;, &quot;WebLLM&quot;, &quot;Transformers.js&quot;]
+print(&quot;Random Choice:&quot;, random.choice(choices))
+print(&quot;Random Uniform:&quot;, round(random.uniform(1.0, 10.0), 2))</code></pre>
+</doc-codeblock></div>
+<h3 id="collections"><code translate="no" v-pre>collections</code>:</h3>
+<div id="collections-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">from collections import Counter, defaultdict
+
+# 1. Counter: counts frequencies instantly
+votes = [&quot;alpha&quot;, &quot;beta&quot;, &quot;alpha&quot;, &quot;gamma&quot;, &quot;alpha&quot;, &quot;beta&quot;]
+tally = Counter(votes)
+print(&quot;Vote Tally:&quot;, tally.most_common(2)) # [('alpha', 3), ('beta', 2)]
+
+# 2. defaultdict: avoids KeyErrors when aggregating
+grouped = defaultdict(list)
+data_pairs = [(&quot;frontend&quot;, &quot;React&quot;), (&quot;backend&quot;, &quot;Pyodide&quot;), (&quot;frontend&quot;, &quot;Tailwind&quot;)]
+
+for role, tool in data_pairs:
+    grouped[role].append(tool)
+
+print(&quot;Grouped by Role:&quot;, dict(grouped))</code></pre>
+</doc-codeblock></div>
+<h3 id="functoolslru_cache"><code translate="no" v-pre>functools.lru_cache</code>:</h3>
+<p>Memoize function calls to eliminate redundant computation:</p>
+<div id="functoolslru_cache-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">from functools import lru_cache
+
+@lru_cache(maxsize=128)
+def expensive_fib(n: int) -&gt; int:
+    if n &lt; 2:
+        return n
+    return expensive_fib(n - 1) + expensive_fib(n - 2)
+
+print(&quot;Fibonacci(40):&quot;, expensive_fib(40)) # Instantaneous!</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="-3-installing-packages-in-nbonline-with-micropip"><span class="docs-emoji">&#x1F680;</span> 3. Installing Packages in NBonline with MicroPip</h2>
+<p>To install any pure Python package or WebAssembly wheel inside NBonline:</p>
+<div id="-3-installing-packages-in-nbonline-with-micropip-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import micropip
+
+# Install tabulate and rich
+await micropip.install(&quot;rich&quot;)
+
+from rich.console import Console
+from rich.table import Table
+
+console = Console()
+table = Table(title=&quot;NBonline Ecosystem&quot;)
+
+table.add_column(&quot;Tier&quot;, style=&quot;cyan&quot;)
+table.add_column(&quot;Component&quot;, style=&quot;magenta&quot;)
+table.add_column(&quot;Execution Target&quot;, style=&quot;green&quot;)
+
+table.add_row(&quot;Runtime&quot;, &quot;Pyodide 0.26+&quot;, &quot;Browser WebAssembly&quot;)
+table.add_row(&quot;Deep Learning&quot;, &quot;PyTorch 2.5&quot;, &quot;Client-Side Tensors&quot;)
+table.add_row(&quot;Editor&quot;, &quot;Monaco Editor&quot;, &quot;HTML5 &amp; TypeScript&quot;)
+
+console.print(table)</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="-4-python-scientific--ai-stack-quick-reference"><span class="docs-emoji">&#x1F310;</span> 4. Python Scientific &amp; AI Stack Quick Reference</h2>
+<retype-table copy-text="| Library | Primary Focus | Common Import Alias | Key Functions |
+| :--- | :--- | :--- | :--- |
+| **NumPy** | High-performance N-dimensional arrays | `import numpy as np` | `np.array`, `np.linspace`, `np.dot` |
+| **Pandas** | Tabular data analysis and dataframes | `import pandas as pd` | `pd.read_csv`, `df.groupby`, `df.merge` |
+| **Matplotlib** | Static, animated, and interactive plots | `import matplotlib.pyplot as plt`| `plt.plot`, `plt.scatter`, `plt.show` |
+| **Scikit-Learn**| Classical machine learning algorithms | `from sklearn import ...` | `train_test_split`, `RandomForest` |
+| **PyTorch** | Deep neural networks and tensor math | `import torch; import torch.nn as nn`| `torch.tensor`, `nn.Linear`, `optimizer.step` |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th style="text-align: left;">Library</th>
+<th style="text-align: left;">Primary Focus</th>
+<th style="text-align: left;">Common Import Alias</th>
+<th style="text-align: left;">Key Functions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>NumPy</strong></td>
+<td style="text-align: left;">High-performance N-dimensional arrays</td>
+<td style="text-align: left;"><code translate="no" v-pre>import numpy as np</code></td>
+<td style="text-align: left;"><code translate="no" v-pre>np.array</code>, <code translate="no" v-pre>np.linspace</code>, <code translate="no" v-pre>np.dot</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Pandas</strong></td>
+<td style="text-align: left;">Tabular data analysis and dataframes</td>
+<td style="text-align: left;"><code translate="no" v-pre>import pandas as pd</code></td>
+<td style="text-align: left;"><code translate="no" v-pre>pd.read_csv</code>, <code translate="no" v-pre>df.groupby</code>, <code translate="no" v-pre>df.merge</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Matplotlib</strong></td>
+<td style="text-align: left;">Static, animated, and interactive plots</td>
+<td style="text-align: left;"><code translate="no" v-pre>import matplotlib.pyplot as plt</code></td>
+<td style="text-align: left;"><code translate="no" v-pre>plt.plot</code>, <code translate="no" v-pre>plt.scatter</code>, <code translate="no" v-pre>plt.show</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Scikit-Learn</strong></td>
+<td style="text-align: left;">Classical machine learning algorithms</td>
+<td style="text-align: left;"><code translate="no" v-pre>from sklearn import ...</code></td>
+<td style="text-align: left;"><code translate="no" v-pre>train_test_split</code>, <code translate="no" v-pre>RandomForest</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>PyTorch</strong></td>
+<td style="text-align: left;">Deep neural networks and tensor math</td>
+<td style="text-align: left;"><code translate="no" v-pre>import torch; import torch.nn as nn</code></td>
+<td style="text-align: left;"><code translate="no" v-pre>torch.tensor</code>, <code translate="no" v-pre>nn.Linear</code>, <code translate="no" v-pre>optimizer.step</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<hr>
+<h2 id="-5-graduation-capstone-challenge"><span class="docs-emoji">&#x1F393;</span> 5. Graduation Capstone Challenge</h2>
+<p>Build a miniature end-to-end Machine Learning pipeline inside an NBonline Notebook cell:</p>
+<ol>
+<li>
+<p>Synthesize a noisy linear dataset (<span class="math">y = 3x + 2 + \text{noise}</span>).</p>
+</li>
+<li>
+<p>Perform an <span class="math">80/20</span> train/test split.</p>
+</li>
+<li>
+<p>Compute the analytical ordinary least squares (OLS) linear regression weights using NumPy:
+<span class="math">w = \frac{\sum (X - \bar{X})(y - \bar{y})}{\sum (X - \bar{X})^2}, \quad b = \bar{y} - w\bar{X}</span></p>
+</li>
+<li>
+<p>Evaluate Mean Absolute Error (MAE) on the test set.</p>
+</li>
+<li>
+<p>Plot the data points and fitted regression line using Matplotlib.</p>
+</li>
+</ol>
+<doc-panel id="click-to-view-capstone-solution" collapsed>
+    <template #title><span class="docs-emoji">&#x1F449;</span> Click to view Capstone Solution</template>
+<div class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">import numpy as np
+import matplotlib.pyplot as plt
+
+# 1. Synthesize Dataset
+np.random.seed(42)
+N = 100
+X = np.linspace(-5, 5, N)
+y = 2.8 * X + 1.5 + np.random.normal(0, 1.2, N)
+
+# 2. Train/Test Split (80/20)
+indices = np.random.permutation(N)
+split_idx = int(0.8 * N)
+train_idx, test_idx = indices[:split_idx], indices[split_idx:]
+
+X_train, y_train = X[train_idx], y[train_idx]
+X_test, y_test = X[test_idx], y[test_idx]
+
+# 3. OLS Estimation
+X_mean = np.mean(X_train)
+y_mean = np.mean(y_train)
+
+w = np.sum((X_train - X_mean) * (y_train - y_mean)) / np.sum((X_train - X_mean) ** 2)
+b = y_mean - w * X_mean
+
+# 4. Evaluation on Test Set
+y_pred = w * X_test + b
+mae = np.mean(np.abs(y_pred - y_test))
+
+print(&quot;🎯 Capstone Results:&quot;)
+print(f&quot;Fitted Model : y = {w:.3f}x + {b:.3f}&quot;)
+print(f&quot;Test Set MAE : {mae:.4f}&quot;)
+
+# 5. Visualization
+plt.figure(figsize=(8, 4.5), facecolor='#0b1326')
+ax = plt.axes()
+ax.set_facecolor('#131d36')
+
+plt.scatter(X_train, y_train, color='#38bdf8', alpha=0.7, label='Train Data')
+plt.scatter(X_test, y_test, color='#f59e0b', marker='s', label='Test Data')
+plt.plot(X, w * X + b, color='#00e676', lw=2.5, label=f'Fit: y = {w:.2f}x + {b:.2f}')
+
+plt.title(&quot;NBonline Capstone: Ordinary Least Squares Regression&quot;, color='#e6eef8', pad=12)
+plt.xlabel(&quot;Input Feature (X)&quot;, color='#9fb0c8')
+plt.ylabel(&quot;Target Value (y)&quot;, color='#9fb0c8')
+ax.tick_params(colors='#9fb0c8')
+plt.grid(True, linestyle=':', alpha=0.3, color='#7c5cff')
+plt.legend(facecolor='#1a243d', edgecolor='#7c5cff', labelcolor='#e6eef8')
+
+plt.tight_layout()
+plt.show()</code></pre>
+</doc-codeblock></div>
+</doc-panel>
+<hr>
+<h2 id="-congratulations"><span class="docs-emoji">&#x1F3C6;</span> Congratulations!</h2>
+<p>You have completed the <strong>Python Programming Fundamentals</strong> course in NBonline! You now possess the tools to:</p>
+<ul>
+<li>Write modular, idiomatic Python code.</li>
+<li>Manage structured sequences, dictionaries, and file operations.</li>
+<li>Recover gracefully from exceptions.</li>
+<li>Implement object-oriented models.</li>
+<li>Install packages and perform numerical data science right inside your browser!</li>
+</ul>
+<p>Explore more recipes in <strong><a href="../../examples/">Code Examples</a></strong> or return to the <strong><a href="../../">Documentation Index</a></strong>.</p>
+
+                
+                <!-- Required only on API pages -->
+                <doc-toolbar-member-filter-no-results></doc-toolbar-member-filter-no-results>
+            </div>
+            <footer id="retype-content-footer" class="clear-both">
+            
+                <nav id="retype-nextprev" class="print:hidden flex mt-14">
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 h-full flex items-center break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-l-lg transition-colors duration-150 relative hover:z-5" href="../../python-course/11-object-oriented-programming/">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="mr-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19 11H7.41l5.29-5.29a.996.996 0 10-1.41-1.41l-7 7a1 1 0 000 1.42l7 7a1.024 1.024 0 001.42-.01.996.996 0 000-1.41L7.41 13H19c.55 0 1-.45 1-1s-.45-1-1-1z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                            <span>
+                                <span class="block text-xs font-normal text-base-text-muted">Previous</span>
+                                <span class="block mt-1">Chapter 11: Object-​Oriented Programming (OOP)</span>
+                            </span>
+                        </a>
+                    </div>
+            
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 -mx-px h-full flex items-center justify-end break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-r-lg transition-colors duration-150 relative hover:z-5" href="../../gettingstarted/">
+                            <span>
+                                <span class="block text-xs font-normal text-right text-base-text-muted">Next</span>
+                                <span class="block mt-1">Getting Started with N​Bonline 5.​1</span>
+                            </span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="ml-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19.92 12.38a1 1 0 00-.22-1.09l-7-7a.996.996 0 10-1.41 1.41l5.3 5.3H5c-.55 0-1 .45-1 1s.45 1 1 1h11.59l-5.29 5.29a.996.996 0 000 1.41c.19.2.44.3.7.3s.51-.1.71-.29l7-7c.09-.09.16-.21.21-.33z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                        </a>
+                    </div>
+                </nav>
+            </footer>
+        </main>
+
+        <div id="retype-page-footer" class="print:border-none border-t border-base-border pt-6 mb-8">
+            <footer class="flex flex-wrap items-center justify-between print:justify-center">
+                <div id="retype-footer-links" class="print:hidden">
+                    <ul class="flex flex-wrap items-center text-sm">
+                    </ul>
+                </div>
+                <div id="retype-copyright" class="print:justify-center py-2 text-footer-text font-footer-link text-sm leading-relaxed"><p>© Copyright 2026 NBonline Studios. All rights reserved.</p></div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Rendered if sidebar right is enabled -->
+    <!-- Sidebar right skeleton-->
+    <div v-cloak class="fixed top-0 bottom-0 right-0 translate-x-full bg-sidebar-right-bg border-sidebar-right-border lg:sticky lg:border-l lg:shrink-0 lg:pt-6 lg:translate-x-0 sm:w-1/2 lg:w-64 lg:z-0 md:w-104 sidebar-right skeleton">
+        <div class="pl-5">
+            <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+        </div>
+    </div>
+
+    <!-- User should be able to hide sidebar right -->
+    <doc-sidebar-right v-cloak></doc-sidebar-right>
+</div>
+
+        </div>
+    </div>
+
+    <doc-search-mobile></doc-search-mobile>
+    <doc-back-to-top></doc-back-to-top>
+</div>
+
+
+    <div id="retype-overlay-target"></div>
+
+        <script data-cfasync="false">window.__DOCS__ = { "title": "Chapter 12: Modules, Packages & Beyond", level: 2, icon: "file", hasPrism: true, hasInstagram: false, hasMermaid: false, hasMath: true, tocDepth: 23, "md": "/python-course/12-modules-and-packages.md" }</script>
+</body>
+</html>

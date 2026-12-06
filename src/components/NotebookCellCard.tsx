@@ -31,6 +31,7 @@ import {
 import { NotebookCell } from '../types';
 import { NotebookCustomSettings } from './NotebookSettingsModal';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { AnsiRenderer } from '../lib/ansiParser';
 
 // CodeMirror syntax highlight extension for Markdown headings (# Heading in Blue)
 const markdownHighlightStyle = HighlightStyle.define([
@@ -541,7 +542,10 @@ export const NotebookCellCard: React.FC<NotebookCellCardProps> = React.memo(
                           : 'bg-black/60 border border-white/10 text-emerald-300'
                       }`}
                     >
-                      {cell.output}
+                      <AnsiRenderer
+                        text={cell.output}
+                        defaultColor={cell.outputType === 'error' ? '#fca5a5' : '#6ee7b7'}
+                      />
                     </div>
                   )}
 

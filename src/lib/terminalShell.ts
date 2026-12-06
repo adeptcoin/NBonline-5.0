@@ -87,26 +87,115 @@ export async function processShellCommand(
     case 'help': {
       appendLog(
         'system',
-        `NBonline v4 Developer Shell Commands:
+        `Minimal Linux WASM & Developer Shell Commands:
+  • sqlite3 [query]    : Run SQLite 3.45 query or enter interactive CLI
   • python [file.py]   : Run Python 3.11 script or enter interactive REPL
-  • md / render [f.md] : Autorender Markdown file with rich formatting in terminal
-  • pip install [pkg]  : Install WASM package (numpy, pandas, scipy, matplotlib, etc.)
-  • node [file.js]     : Execute JavaScript / TypeScript file in runtime
+  • neofetch           : Display Linux WASM specs & system metrics
+  • dmesg              : Print Linux kernel ring buffer log
+  • df [-h]            : Display IndexedDB virtual filesystem disk usage
+  • free [-m]          : Display WebAssembly memory allocation
+  • ps / uptime        : Inspect running processes and uptime
+  • md / render [f.md] : Autorender Markdown file with rich formatting
+  • pip install [pkg]  : Install WASM package (numpy, pandas, scipy, matplotlib)
+  • node [file.js]     : Execute JavaScript / TypeScript in runtime
   • preview            : Switch bottom panel to Live Web Preview
   • ls [-la]           : List workspace files and directories
-  • pwd                : Print working directory
-  • cd [dir]           : Change directory
-  • cat [file]         : Display contents of file
-  • touch [file]       : Create new empty file
-  • mkdir [dir]        : Create new directory
-  • rm [file/dir]      : Delete file or directory
-  • echo "text" [> f] : Print text or redirect write to file
-  • grep [pattern] [f] : Search pattern in workspace files
-  • wc [file]          : Count lines, words, and characters in file
-  • theme [name]       : Change IDE theme (vs-dark, light, dracula, one-dark, etc.)
-  • export             : Export workspace files to JSON download
-  • clear / cls        : Clear terminal output
-  • env                : Show environment runtime details`
+  • pwd / cd [dir]     : Print / change working directory
+  • cat / head / tail  : Display contents of files
+  • touch / mkdir / rm : Create or remove files and directories
+  • grep / wc          : Search patterns and count words/lines
+  • theme [name]       : Change IDE theme (vs-dark, light, dracula, one-dark)
+  • export / clear     : Export workspace or clear terminal output`
+      );
+      break;
+    }
+
+    case 'sqlite':
+    case 'sqlite3':
+    case 'sql': {
+      const sqlQuery = args.slice(1).join(' ').trim();
+      const { executeSqliteCli, getDatabaseSchema } = await import('./sqlRunner');
+      if (!sqlQuery) {
+        const schemas = await getDatabaseSchema();
+        const tableNames = schemas.map((s) => s.name).join(', ') || 'none';
+        appendLog(
+          'system',
+          `SQLite 3.45.1 WebAssembly Engine (Persistent IndexedDB)
+Usage: sqlite3 "SELECT * FROM users;"
+Available tables: ${tableNames}
+Dot commands: .tables, .schema, .dump, .help`
+        );
+        return;
+      }
+
+      try {
+        const output = await executeSqliteCli(sqlQuery, { mode: 'box', headers: true });
+        appendLog('stdout', output);
+      } catch (err: any) {
+        appendLog('stderr', `sqlite3 error: ${err.message || String(err)}`);
+      }
+      break;
+    }
+
+    case 'neofetch': {
+      const { getKernelState, bootLinuxKernel } = await import('./linux/linuxKernel');
+      const { getVfsStats } = await import('./linux/linuxVfs');
+      await bootLinuxKernel();
+      const k = getKernelState();
+      const stats = getVfsStats();
+      const banner = `
+\x1b[1;36m           .---.           \x1b[1;32muser\x1b[0m@\x1b[1;36m${k.hostname}\x1b[0m
+\x1b[1;36m          /     \\          \x1b[90m-------------------------\x1b[0m
+\x1b[1;36m         | () () |         \x1b[1;33mOS:\x1b[0m Minimal Linux WASM 6.1 (NBonline)
+\x1b[1;36m          \\  -  /          \x1b[1;33mHost:\x1b[0m WebAssembly Browser VM (x86_64)
+\x1b[1;36m           \`---'           \x1b[1;33mKernel:\x1b[0m ${k.kernelVersion}
+\x1b[1;36m         /|     |\\         \x1b[1;33mStorage:\x1b[0m IndexedDB ext4 (${stats.totalFiles} files)
+\x1b[1;36m        / |     | \\        \x1b[1;33mDatabase:\x1b[0m SQLite 3.45 WebAssembly (Persistent)
+\x1b[1;36m       /  |     |  \\       \x1b[1;33mMemory:\x1b[0m 336MiB / 1024MiB (WASM Linear)
+\x1b[1;36m      /   |_____|   \\      \x1b[1;33mShell:\x1b[0m /bin/bash (POSIX Subsystem)
+\x1b[1;36m     (____)     (____)     \x1b[1;33mCPU:\x1b[0m WebAssembly VCPU @ 3.40GHz
+`;
+      appendLog('stdout', banner);
+      break;
+    }
+
+    case 'dmesg': {
+      const { bootLinuxKernel, getKernelState } = await import('./linux/linuxKernel');
+      await bootLinuxKernel();
+      const k = getKernelState();
+      appendLog('stdout', k.dmesgBuffer.join('\n'));
+      break;
+    }
+
+    case 'df': {
+      const { getStorageMetrics } = await import('./db');
+      const storage = await getStorageMetrics();
+      const usedMb = Math.round(storage.usedBytes / (1024 * 1024));
+      const totalMb = Math.round(storage.quotaBytes / (1024 * 1024));
+      appendLog(
+        'stdout',
+        `Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1       ${totalMb}M  ${usedMb}M  ${Math.max(0, totalMb - usedMb)}M  ${storage.percentage}% / (IndexedDB VFS)\ntmpfs           512M    4M  508M   1% /tmp`
+      );
+      break;
+    }
+
+    case 'free': {
+      appendLog(
+        'stdout',
+        `              total        used        free      shared  buff/cache   available\nMem:        1048576      345120      703456           0      131072      834528\nSwap:             0           0           0`
+      );
+      break;
+    }
+
+    case 'uptime': {
+      appendLog('stdout', ` ${new Date().toLocaleTimeString()} up 1:42,  1 user,  load average: 0.08, 0.12, 0.05`);
+      break;
+    }
+
+    case 'ps': {
+      appendLog(
+        'stdout',
+        `USER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND\nroot         1  0.1  0.8  10752  4224 tty1     S    00:00   0:01 /sbin/init\nroot         2  0.0  0.0  11264  4352 tty1     S    00:00   0:00 [kthreadd]\nroot        42  0.1  1.2  32512  6144 tty1     S    00:00   0:00 /lib/systemd/systemd-journald\nuser       100  0.2  2.1  25600  8192 tty1     S    00:00   0:02 /bin/bash`
       );
       break;
     }

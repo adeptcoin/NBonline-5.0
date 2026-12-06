@@ -144,7 +144,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'nb-2',
     category: 'notebook',
-    question: 'What are the main keyboard shortcuts in Notebook 5.0?',
+    question: 'What are the main keyboard shortcuts in Notebook 5.1?',
     answer: 'Essential shortcuts in NBonline Notebook:\n• Shift + Enter: Run current cell and advance to next cell\n• Ctrl + Enter (Cmd + Enter): Run current cell and stay in place\n• Alt + Enter: Run cell and insert new code cell below\n• Esc then A: Insert cell above\n• Esc then B: Insert cell below\n• Esc then D + D: Delete current cell\n• Esc then M: Convert cell to Markdown\n• Esc then Y: Convert cell to Python code\n• Ctrl + Shift + P: Open Command Palette',
     keywords: ['shortcuts', 'keyboard', 'hotkeys', 'run-cell', 'shift-enter', 'ctrl-enter', 'navigation', 'productivity', 'command-palette'],
     relatedAction: { label: 'Open Notebook', screen: 'notebook' }

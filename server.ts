@@ -465,6 +465,15 @@ Response Formatting Guidelines:
     }
   });
 
+  // 5b. Static documentation route
+  app.get('/docs', (_req, res) => {
+    res.redirect(301, '/docs/');
+  });
+  app.use('/docs', express.static(path.join(process.cwd(), 'public/docs')));
+  app.get(['/404', '/404.html'], (_req, res) => {
+    res.status(404).sendFile(path.join(process.cwd(), 'public/404.html'));
+  });
+
   // 6. Vite middleware for dev or static serving in production
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({

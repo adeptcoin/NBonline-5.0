@@ -11,6 +11,61 @@ export interface NotebookTemplate {
 
 export const NOTEBOOK_TEMPLATES: NotebookTemplate[] = [
   {
+    id: 'terminal-colors-rich',
+    title: 'Python Terminal Colors & Rich Text Studio',
+    badge: 'Styling',
+    category: 'Graphics',
+    description: 'Interactive demonstration of Colorama, Termcolor, Rich formatting, and ANSI escape sequences.',
+    cells: [
+      {
+        id: 'cell_col_1',
+        type: 'markdown',
+        content: '# 🌈 Python Color Libraries & Terminal Styling in NBonline\n\nNBonline has full, out-of-the-box support for printing colored and styled text using popular Python libraries:\n- **Colorama** (`Fore`, `Back`, `Style`)\n- **Termcolor** (`colored`, `cprint`)\n- **Rich** (`from rich import print`, `Console`)\n- **Crayons** (`crayons.red`, `crayons.cyan`)\n- **Native ANSI codes** (16 colors, 256 colors, and 24-bit TrueColor RGB)',
+      },
+      {
+        id: 'cell_col_2',
+        type: 'code',
+        content: `from colorama import Fore, Back, Style, init
+init()
+
+print(f"{Fore.GREEN}{Style.BRIGHT}✔ Colorama is active and working in Notebook 5.1!{Style.RESET_ALL}")
+print(f"{Fore.CYAN}Cyan foreground {Fore.YELLOW}Yellow foreground {Fore.MAGENTA}Magenta foreground")
+print(f"{Back.RED}{Fore.WHITE} White on Red {Back.BLUE}{Fore.YELLOW} Yellow on Blue {Style.RESET_ALL}")`,
+        executionCount: 1,
+      },
+      {
+        id: 'cell_col_3',
+        type: 'code',
+        content: `from termcolor import colored, cprint
+
+cprint("🚀 System launched with termcolor!", "green", attrs=["bold"])
+cprint("⚠️ Warning with dark background", "yellow", "on_grey")
+print(colored("✦ Underlined cyan terminal output", "cyan", attrs=["underline"]))`,
+        executionCount: 2,
+      },
+      {
+        id: 'cell_col_4',
+        type: 'code',
+        content: `from rich import print
+
+print("[bold green]Online:[/bold green] Pyodide WebAssembly runtime connected")
+print("[bold red]Error Handler:[/bold red] [dim]Zero fatal exceptions reported[/dim]")
+print("[bold cyan on black]  ⚡ TRUECOLOR SPECTRUM  [/bold cyan on black]")
+
+# 24-bit TrueColor RGB Rainbow
+for i in range(0, 360, 20):
+    import math
+    rad = math.radians(i)
+    r = int((math.sin(rad) + 1) * 127.5)
+    g = int((math.sin(rad + 2.094) + 1) * 127.5)
+    b = int((math.sin(rad + 4.188) + 1) * 127.5)
+    print(f"\\033[38;2;{r};{g};{b}m██\\033[0m", end="")
+print()`,
+        executionCount: 3,
+      },
+    ],
+  },
+  {
     id: 'harmonic-physics',
     title: 'Harmonic Wave & Oscillator Visualizer',
     badge: 'Physics',

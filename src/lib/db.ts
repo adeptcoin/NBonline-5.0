@@ -4,8 +4,8 @@ import { INITIAL_FILES } from './defaultFiles';
 import { cellsToIpynbJson, ipynbJsonToCells } from './ipynbConverter';
 
 const DB_NAME = 'NBonlineDB';
-const DB_VERSION = 3;
-const REQUIRED_STORES = ['files', 'folders', 'settings', 'notebooks', 'terminal_history'];
+const DB_VERSION = 4;
+const REQUIRED_STORES = ['files', 'folders', 'settings', 'notebooks', 'terminal_history', 'sqlite_db', 'linux_vfs'];
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -48,6 +48,18 @@ export function getDB(targetVersion?: number): Promise<IDBDatabase> {
       // Create terminal history store
       if (!db.objectStoreNames.contains('terminal_history')) {
         db.createObjectStore('terminal_history', { keyPath: 'id', autoIncrement: true });
+      }
+
+      // Create sqlite_db store for persistent SQLite binary image
+      if (!db.objectStoreNames.contains('sqlite_db')) {
+        db.createObjectStore('sqlite_db', { keyPath: 'id' });
+      }
+
+      // Create linux_vfs store for persistent Linux virtual filesystem inodes
+      if (!db.objectStoreNames.contains('linux_vfs')) {
+        const vfsStore = db.createObjectStore('linux_vfs', { keyPath: 'path' });
+        vfsStore.createIndex('type', 'type', { unique: false });
+        vfsStore.createIndex('parent', 'parent', { unique: false });
       }
     };
 
@@ -115,8 +127,9 @@ export async function initIndexedDBWorkspace(): Promise<{ files: FileItem[]; fol
     const folderStore = tx.objectStore('folders');
 
     const fileCountReq = fileStore.count();
-    const fileCount = await new Promise<number>((res) => {
+    const fileCount = await new Promise<number>((res, rej) => {
       fileCountReq.onsuccess = () => res(fileCountReq.result);
+      fileCountReq.onerror = () => rej(fileCountReq.error);
     });
 
     if (fileCount === 0) {
@@ -196,12 +209,14 @@ export async function initIndexedDBWorkspace(): Promise<{ files: FileItem[]; fol
     const filesReq = fileStore.getAll();
     const foldersReq = folderStore.getAll();
 
-    const loadedFiles = await new Promise<FileItem[]>((res) => {
-      filesReq.onsuccess = () => res(filesReq.result);
+    const loadedFiles = await new Promise<FileItem[]>((res, rej) => {
+      filesReq.onsuccess = () => res(filesReq.result || []);
+      filesReq.onerror = () => rej(filesReq.error);
     });
 
-    const loadedFolders = await new Promise<FolderItem[]>((res) => {
-      foldersReq.onsuccess = () => res(foldersReq.result);
+    const loadedFolders = await new Promise<FolderItem[]>((res, rej) => {
+      foldersReq.onsuccess = () => res(foldersReq.result || []);
+      foldersReq.onerror = () => rej(foldersReq.error);
     });
 
     return { files: loadedFiles, folders: loadedFolders };
@@ -285,8 +300,9 @@ export async function dbLoadSettings(): Promise<IDESettings> {
     const db = await getDB();
     const tx = db.transaction('settings', 'readonly');
     const req = tx.objectStore('settings').get('user_settings');
-    const result = await new Promise<any>((res) => {
+    const result = await new Promise<any>((res, rej) => {
       req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
     });
     if (result && result.value) {
       return { ...DEFAULT_SETTINGS, ...result.value };
@@ -316,8 +332,14 @@ export async function dbExportWorkspaceJSON(): Promise<string> {
   const filesReq = tx.objectStore('files').getAll();
   const foldersReq = tx.objectStore('folders').getAll();
 
-  const files = await new Promise<FileItem[]>((res) => (filesReq.onsuccess = () => res(filesReq.result)));
-  const folders = await new Promise<FolderItem[]>((res) => (foldersReq.onsuccess = () => res(foldersReq.result)));
+  const files = await new Promise<FileItem[]>((res, rej) => {
+    filesReq.onsuccess = () => res(filesReq.result || []);
+    filesReq.onerror = () => rej(filesReq.error);
+  });
+  const folders = await new Promise<FolderItem[]>((res, rej) => {
+    foldersReq.onsuccess = () => res(foldersReq.result || []);
+    foldersReq.onerror = () => rej(foldersReq.error);
+  });
 
   return JSON.stringify({ version: '4.2', exportedAt: new Date().toISOString(), files, folders }, null, 2);
 }

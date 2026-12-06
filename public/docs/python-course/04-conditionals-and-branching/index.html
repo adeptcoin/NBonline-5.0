@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.843575915200">
+
+    <!-- See retype.com -->
+    <meta name="generator" content="Retype 4.6.0">
+
+    <!-- Primary Meta Tags -->
+    <title>Chapter 04: Conditionals &amp; Branching</title>
+    <meta name="title" content="Chapter 04: Conditionals & Branching">
+    <meta name="description" content="Control flow dictates the order in which individual statements or instructions are executed. Decision-making structures evaluate conditions to choose between alternative code execution paths.">
+
+    <!-- Canonical -->
+    <link rel="canonical" href="https://docs.nbonline.org/python-course/04-conditionals-and-branching/">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="https://docs.nbonline.org/sitemap.xml">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://docs.nbonline.org/python-course/04-conditionals-and-branching/">
+    <meta property="og:title" content="Chapter 04: Conditionals & Branching">
+    <meta property="og:description" content="Control flow dictates the order in which individual statements or instructions are executed. Decision-making structures evaluate conditions to choose between alternative code execution paths.">
+    <meta property="og:site_name" content="NBonline Docs">
+    <meta property="og:locale" content="en_US">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://docs.nbonline.org/python-course/04-conditionals-and-branching/">
+    <meta name="twitter:title" content="Chapter 04: Conditionals & Branching">
+    <meta name="twitter:description" content="Control flow dictates the order in which individual statements or instructions are executed. Decision-making structures evaluate conditions to choose between alternative code execution paths.">
+
+    <!-- Alternate Markdown -->
+    <link rel="alternate" type="text/markdown" href="https://docs.nbonline.org/python-course/04-conditionals-and-branching.md">
+
+    <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
+
+    <link href="../../resources/css/retype.css?v=4.6.0.843575915200" rel="stylesheet">
+
+    <script data-cfasync="false" src="../../resources/js/config.js?v=4.6.0.843575915200" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../resources/js/lunr.js?v=4.6.0.843575915200" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../resources/js/prism.js?v=4.6.0.843575915200" defer></script>
+    <link href="../../resources/css/katex.css?v=4.6.0" rel="stylesheet">
+    <script id="katex-js" data-cfasync="false" src="../../resources/js/katex.js?v=4.6.0" defer></script>
+</head>
+<body>
+    <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
+    <div class="absolute bottom-0 left-0" style="top: 5rem; right: 50%"></div>
+
+    <header id="retype-header" class="sticky top-0 z-30 flex w-full h-16 bg-header-bg border-b border-header-border md:h-20">
+        <div class="container relative flex items-center justify-between pr-6 grow md:justify-start">
+            <!-- Mobile menu button skeleton -->
+            <button v-cloak class="skeleton retype-mobile-menu-button flex items-center justify-center shrink-0 overflow-hidden dark:text-white focus:outline-hidden rounded-full w-10 h-10 ml-3.5 md:hidden"><svg xmlns="http://www.w3.org/2000/svg" class="mb-px shrink-0" width="24" height="24" viewBox="0 0 24 24" role="presentation" style="margin-bottom: 0px;"><g fill="currentColor"><path d="M2 4h20v2H2zM2 11h20v2H2zM2 18h20v2H2z"></path></g></svg></button>
+            <div v-cloak id="retype-sidebar-left-toggle-button"></div>
+    
+            <!-- Logo -->
+            <div class="flex items-center justify-between h-full py-2 md:w-75">
+                <div class="flex items-center px-2 md:px-6">
+                    <a id="retype-branding-logo" href="https://nbonline-5.web.app/docs/index.html" class="flex items-center leading-snug text-xl">
+                    <svg class="w-8 h-8 mr-4 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="64" height="64" rx="16" fill="#040a12"/>
+                        <rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="url(#nb-doc-glow)" stroke-opacity="0.4" stroke-width="1.5"/>
+                        <defs>
+                            <linearGradient id="nb-doc-glow" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#00e676"/>
+                                <stop offset="50%" stop-color="#00e5ff"/>
+                                <stop offset="100%" stop-color="#3b82f6"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M16 46V18L30 46V18" stroke="#00e676" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M33 18H42C46.2 18 49 20.8 49 24.5C49 28.2 46.2 31 42 31H33" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M33 31H43.5C48 31 51 33.8 51 38.5C51 43.2 48 46 43.5 46H33" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="48" cy="18" r="2" fill="#00e676"/>
+                    </svg>
+                    <span class="dark:text-white font-bold line-clamp-1 md:line-clamp-2">NBonline Docs</span>
+                    </a><span id="retype-branding-label" class="inline-flex mt-1 px-2 py-1 ml-4 text-xs font-medium leading-none items-center rounded-md bg-branding-label-bg text-branding-label-text ring-1 ring-branding-label-border ring-inset md:inline-block">5.1</span>
+                </div>
+    
+                <span class="hidden h-8 border-r md:inline-block border-base-border"></span>
+            </div>
+    
+            <div class="flex justify-between md:grow">
+                <!-- Top Nav -->
+                <nav id="retype-header-nav" class="hidden md:flex">
+                    <ul class="flex flex-col mb-4 md:pl-16 md:mb-0 md:flex-row md:items-center">
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="https://nbonline-5.web.app/">NBonline Web</a>
+                        </li>
+                        <li class="mr-6">
+                            <a class="py-2 md:mb-0 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="mailto:hello.nbonline@outlook.com">Support</a>
+                        </li>
+    
+                    </ul>
+                </nav>
+    
+                <div v-cloak class="flex justify-end grow">
+                    <div id="retype-mobile-search-button"></div>
+                    <doc-search-desktop></doc-search-desktop>
+    
+                    <doc-theme-switch class="lg:ml-2"></doc-theme-switch>
+                    <doc-history></doc-history>
+                </div>
+            </div>
+        </div>
+    </header>
+
+
+    <div id="retype-container" class="container relative flex bg-white">
+        <!-- Sidebar Skeleton -->
+        <div v-cloak class="fixed flex flex-col shrink-0 duration-300 ease-in-out bg-sidebar-left-bg border-sidebar-left-border sidebar top-20 w-75 border-r h-screen md:sticky transition-transform skeleton">
+        
+            <div class="flex items-center h-16 px-6">
+                <input id="retype-filter-input-mock" class="w-full h-10 pl-8 px-3 py-2 transition-colors duration-200 ease-linear bg-filter-bg border border-filter-border rounded-lg shadow-none md:text-sm hover:border-filter-border-hover focus:outline-hidden focus:border-filter-border-focus placeholder-filter-placeholder" type="text">
+            </div>
+        
+            <div class="pl-6 mt-1 mb-4">
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+                <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            </div>
+        
+            <div class="shrink-0 mt-auto bg-transparent dark:border-base-border">
+                <a class="flex items-center justify-center flex-nowrap h-16 text-gray-350 dark:text-dark-400 hover:text-gray-600 dark:hover:text-dark-300 transition-colors duration-150 ease-in docs-powered-by" target="_blank" href="https://retype.com/" rel="noopener">
+                    <span class="text-xs whitespace-nowrap">Powered by</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="ml-2" fill="currentColor" width="96" height="20" overflow="visible"><path d="M0 0v20h13.59V0H0zm11.15 17.54H2.44V2.46h8.71v15.08zM15.8 20h2.44V4.67L15.8 2.22zM20.45 6.89V20h2.44V9.34z"/><g><path d="M40.16 8.44c0 1.49-.59 2.45-1.75 2.88l2.34 3.32h-2.53l-2.04-2.96h-1.43v2.96h-2.06V5.36h3.5c1.43 0 2.46.24 3.07.73s.9 1.27.9 2.35zm-2.48 1.1c.26-.23.38-.59.38-1.09 0-.5-.13-.84-.4-1.03s-.73-.28-1.39-.28h-1.54v2.75h1.5c.72 0 1.2-.12 1.45-.35zM51.56 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92h4.74v1.83h-6.79V5.36h6.64zM60.09 7.15v7.48h-2.06V7.15h-2.61V5.36h7.28v1.79h-2.61zM70.81 14.64h-2.06v-3.66l-3.19-5.61h2.23l1.99 3.45 1.99-3.45H74l-3.19 5.61v3.66zM83.99 6.19c.65.55.97 1.4.97 2.55s-.33 1.98-1 2.51-1.68.8-3.04.8h-1.23v2.59h-2.06V5.36h3.26c1.42 0 2.45.28 3.1.83zm-1.51 3.65c.25-.28.37-.69.37-1.22s-.16-.92-.48-1.14c-.32-.23-.82-.34-1.5-.34H79.7v3.12h1.38c.68 0 1.15-.14 1.4-.42zM95.85 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92H96v1.83h-6.79V5.36h6.64z"/></g></svg>
+                </a>
+            </div>
+        </div>
+        
+        <!-- Sidebar component -->
+        <doc-sidebar v-cloak>
+            <template #sidebar-footer>
+                <div class="shrink-0 mt-auto border-t md:bg-transparent md:border-none dark:border-base-border">
+        
+                    <div class="py-3 px-6 md:hidden border-b dark:border-base-border">
+                        <nav>
+                            <ul class="flex flex-wrap justify-center items-center">
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="https://nbonline-5.web.app/">NBonline Web</a>
+                                </li>
+                                <li class="mr-6">
+                                    <a class="block py-1 inline-flex items-center text-sm whitespace-nowrap transition-colors duration-200 ease-linear md:text-header-text font-header-text hover:text-header-text-hover" href="mailto:hello.nbonline@outlook.com">Support</a>
+                                </li>
+        
+                            </ul>
+                        </nav>
+                    </div>
+        
+                    <a class="flex items-center justify-center flex-nowrap h-16 text-gray-350 dark:text-dark-400 hover:text-gray-600 dark:hover:text-dark-300 transition-colors duration-150 ease-in docs-powered-by" target="_blank" href="https://retype.com/" rel="noopener">
+                        <span class="text-xs whitespace-nowrap">Powered by</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="ml-2" fill="currentColor" width="96" height="20" overflow="visible"><path d="M0 0v20h13.59V0H0zm11.15 17.54H2.44V2.46h8.71v15.08zM15.8 20h2.44V4.67L15.8 2.22zM20.45 6.89V20h2.44V9.34z"/><g><path d="M40.16 8.44c0 1.49-.59 2.45-1.75 2.88l2.34 3.32h-2.53l-2.04-2.96h-1.43v2.96h-2.06V5.36h3.5c1.43 0 2.46.24 3.07.73s.9 1.27.9 2.35zm-2.48 1.1c.26-.23.38-.59.38-1.09 0-.5-.13-.84-.4-1.03s-.73-.28-1.39-.28h-1.54v2.75h1.5c.72 0 1.2-.12 1.45-.35zM51.56 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92h4.74v1.83h-6.79V5.36h6.64zM60.09 7.15v7.48h-2.06V7.15h-2.61V5.36h7.28v1.79h-2.61zM70.81 14.64h-2.06v-3.66l-3.19-5.61h2.23l1.99 3.45 1.99-3.45H74l-3.19 5.61v3.66zM83.99 6.19c.65.55.97 1.4.97 2.55s-.33 1.98-1 2.51-1.68.8-3.04.8h-1.23v2.59h-2.06V5.36h3.26c1.42 0 2.45.28 3.1.83zm-1.51 3.65c.25-.28.37-.69.37-1.22s-.16-.92-.48-1.14c-.32-.23-.82-.34-1.5-.34H79.7v3.12h1.38c.68 0 1.15-.14 1.4-.42zM95.85 5.36V7.2h-4.59v1.91h4.13v1.76h-4.13v1.92H96v1.83h-6.79V5.36h6.64z"/></g></svg>
+                    </a>
+                </div>
+            </template>
+        </doc-sidebar>
+
+        <div class="grow min-w-0 bg-body-bg">
+            <!-- Render "toolbar" template here on api pages --><!-- Render page content -->
+<div class="flex">
+    <div id="retype-main" class="min-w-0 p-4 grow md:px-16">
+        <main class="relative pb-12 lg:pt-2">
+            <div class="relative retype-markdown" id="retype-content">
+                <!-- Rendered if sidebar right is enabled -->
+                <div id="retype-sidebar-right-toggle"></div>
+                <doc-page-actions></doc-page-actions>
+
+                <!-- Page content  -->
+<h1 id="chapter-04-conditionals--branching">Chapter 04: Conditionals &amp; Branching</h1>
+<p>Control flow dictates the order in which individual statements or instructions are executed. Decision-making structures evaluate conditions to choose between alternative code execution paths.</p>
+<hr>
+<h2 id="-1-the-if-statement"><span class="docs-emoji">&#x1F500;</span> 1. The <code translate="no" v-pre>if</code> Statement</h2>
+<p>The simplest conditional runs a block of indented code only when its condition is <code translate="no" v-pre>True</code>.</p>
+<div id="-1-the-if-statement-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">temperature = 32
+
+if temperature &gt; 30:
+    print(&quot;Warning: Ambient temperature is high.&quot;)
+    print(&quot;Consider activating cooling fans.&quot;)</code></pre>
+</doc-codeblock></div>
+<blockquote>
+<p><strong>Indentation Matters:</strong> Python uses whitespace (standard: 4 spaces) to define code blocks. There are no curly braces <code translate="no" v-pre>{}</code>.</p>
+</blockquote>
+<hr>
+<h2 id="-2-the-if-else-statement"><span class="docs-emoji">&#x2696;&#xFE0F;</span> 2. The <code translate="no" v-pre>if-else</code> Statement</h2>
+<p>Execute one block when the condition is <code translate="no" v-pre>True</code>, and an alternate block when it is <code translate="no" v-pre>False</code>:</p>
+<div id="-2-the-if-else-statement-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">battery_pct = 15
+
+if battery_pct &gt;= 20:
+    print(&quot;Battery level normal.&quot;)
+else:
+    print(&quot;Low Battery! Please connect power charger.&quot;)</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="-3-multi-way-branching-with-if-elif-else"><span class="docs-emoji">&#x1F6A6;</span> 3. Multi-Way Branching with <code translate="no" v-pre>if-elif-else</code></h2>
+<p>Evaluate multiple mutually exclusive conditions in sequential order. As soon as one branch evaluates to <code translate="no" v-pre>True</code>, its block executes and the rest of the chain is skipped:</p>
+<div id="-3-multi-way-branching-with-if-elif-else-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">score = 87
+
+if score &gt;= 90:
+    grade = &quot;A (Distinction)&quot;
+elif score &gt;= 80:
+    grade = &quot;B (Merit)&quot;
+elif score &gt;= 70:
+    grade = &quot;C (Pass)&quot;
+elif score &gt;= 60:
+    grade = &quot;D (Marginal)&quot;
+else:
+    grade = &quot;F (Fail)&quot;
+
+print(f&quot;Final Evaluation: {grade}&quot;)</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="-4-nested-conditionals">🪆 4. Nested Conditionals</h2>
+<p>You can nest conditional statements inside other conditional statements:</p>
+<div id="-4-nested-conditionals-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">has_account = True
+is_verified = False
+
+if has_account:
+    if is_verified:
+        print(&quot;Access granted to full NBonline IDE features.&quot;)
+    else:
+        print(&quot;Please verify your account to enable cloud sync.&quot;)
+else:
+    print(&quot;Access denied. Please register.&quot;)</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="-5-conditional-ternary-expressions"><span class="docs-emoji">&#x26A1;</span> 5. Conditional (Ternary) Expressions</h2>
+<p>Python provides a clean, single-line inline syntax for simple <code translate="no" v-pre>if-else</code> assignments:</p>
+<p><span class="math">\text{value\_if\_true} \quad \mathbf{if} \quad \text{condition} \quad \mathbf{else} \quad \text{value\_if\_false}</span></p>
+<div id="-5-conditional-ternary-expressions-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">status_code = 200
+
+# Concise inline assignment
+message = &quot;Success&quot; if status_code == 200 else &quot;Error Encountered&quot;
+print(message)
+
+# Can also be embedded directly inside f-strings:
+count = 1
+print(f&quot;Found {count} {'match' if count == 1 else 'matches'}.&quot;)</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="-6-structural-pattern-matching-match-case"><span class="docs-emoji">&#x1F3AF;</span> 6. Structural Pattern Matching (<code translate="no" v-pre>match-case</code>)</h2>
+<p>Introduced in <strong>Python 3.10</strong>, <code translate="no" v-pre>match-case</code> offers powerful structural pattern matching, surpassing traditional <code translate="no" v-pre>switch-case</code> statements in other languages.</p>
+<div id="-6-structural-pattern-matching-match-case-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">def handle_command(command: str):
+    match command.strip().lower():
+        case &quot;run&quot; | &quot;execute&quot;:
+            print(&quot;🚀 Executing active notebook cells...&quot;)
+        case &quot;restart&quot;:
+            print(&quot;🔄 Restarting WebAssembly Python kernel...&quot;)
+        case &quot;export&quot;:
+            print(&quot;💾 Exporting workspace as .ipynb archive...&quot;)
+        case &quot;quit&quot; | &quot;exit&quot;:
+            print(&quot;👋 Closing session.&quot;)
+        case _:
+            # Wildcard case matches anything not explicitly handled above
+            print(f&quot;⚠️ Unrecognized command: '{command}'&quot;)
+
+handle_command(&quot;execute&quot;)
+handle_command(&quot;export&quot;)
+handle_command(&quot;compile&quot;)</code></pre>
+</doc-codeblock></div>
+<h3 id="pattern-matching-with-values--guards">Pattern Matching with Values &amp; Guards:</h3>
+<div id="pattern-matching-with-values--guards-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">point = (0, 5)
+
+match point:
+    case (0, 0):
+        print(&quot;Point is at the origin.&quot;)
+    case (0, y):
+        print(f&quot;Point is on the Y-axis at y={y}&quot;)
+    case (x, 0):
+        print(f&quot;Point is on the X-axis at x={x}&quot;)
+    case (x, y) if x == y:
+        print(f&quot;Point lies on diagonal line y=x at ({x}, {y})&quot;)
+    case (x, y):
+        print(f&quot;Point is at ({x}, {y})&quot;)</code></pre>
+</doc-codeblock></div>
+<hr>
+<h2 id="-7-hands-on-exercises"><span class="docs-emoji">&#x1F3AF;</span> 7. Hands-On Exercises</h2>
+<h3 id="exercise-41-shipping-cost-calculator">Exercise 4.1: Shipping Cost Calculator</h3>
+<p>A logistics company charges according to package weight:</p>
+<ul>
+<li>Up to 2.0 kg: $5.00</li>
+<li>Above 2.0 kg and up to 5.0 kg: $10.00</li>
+<li>Above 5.0 kg and up to 10.0 kg: $18.00</li>
+<li>Above 10.0 kg: $18.00 + $2.50 for each additional kg over 10 kg.</li>
+</ul>
+<p>Write a program that takes <code translate="no" v-pre>weight = 12.4</code> and calculates the total shipping cost.</p>
+<doc-panel id="click-to-view-solution" collapsed>
+    <template #title><span class="docs-emoji">&#x1F449;</span> Click to view Solution</template>
+<div class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">weight = float(input(&quot;Enter package weight in kg: &quot;))
+
+if weight &lt;= 0:
+    print(&quot;Invalid weight entered.&quot;)
+elif weight &lt;= 2.0:
+    cost = 5.00
+elif weight &lt;= 5.0:
+    cost = 10.00
+elif weight &lt;= 10.0:
+    cost = 18.00
+else:
+    cost = 18.00 + (weight - 10.0) * 2.50
+
+print(f&quot;Shipping cost for {weight:.1f} kg is ${cost:.2f}&quot;)</code></pre>
+</doc-codeblock></div>
+</doc-panel>
+<hr>
+<h3 id="exercise-42-http-status-code-interpreter-with-match-case">Exercise 4.2: HTTP Status Code Interpreter with <code translate="no" v-pre>match-case</code></h3>
+<p>Create a function <code translate="no" v-pre>explain_http_status(code: int)</code> that uses <code translate="no" v-pre>match-case</code> to return:</p>
+<ul>
+<li><code translate="no" v-pre>200</code>: &quot;OK&quot;</li>
+<li><code translate="no" v-pre>201</code>: &quot;Created&quot;</li>
+<li><code translate="no" v-pre>400</code>: &quot;Bad Request&quot;</li>
+<li><code translate="no" v-pre>401</code> or <code translate="no" v-pre>403</code>: &quot;Unauthorized / Forbidden&quot;</li>
+<li><code translate="no" v-pre>404</code>: &quot;Resource Not Found&quot;</li>
+<li><code translate="no" v-pre>500</code>: &quot;Internal Server Error&quot;</li>
+<li>Any other code: &quot;Unknown Status Code&quot;</li>
+</ul>
+<doc-panel id="click-to-view-solution-1" collapsed>
+    <template #title><span class="docs-emoji">&#x1F449;</span> Click to view Solution</template>
+<div class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-python"><code v-pre class="language-python">def explain_http_status(code: int) -&gt; str:
+    match code:
+        case 200:
+            return &quot;OK&quot;
+        case 201:
+            return &quot;Created&quot;
+        case 400:
+            return &quot;Bad Request&quot;
+        case 401 | 403:
+            return &quot;Unauthorized / Forbidden&quot;
+        case 404:
+            return &quot;Resource Not Found&quot;
+        case 500:
+            return &quot;Internal Server Error&quot;
+        case _:
+            return f&quot;Unknown Status Code ({code})&quot;
+
+print(explain_http_status(200))
+print(explain_http_status(404))
+print(explain_http_status(403))</code></pre>
+</doc-codeblock></div>
+</doc-panel>
+<hr>
+<h2 id="-next-chapter"><span class="docs-emoji">&#x1F680;</span> Next Chapter</h2>
+<p>Continue to <strong><a href="../05-loops-and-iterations/">Chapter 05: Loops &amp; Iterations</a></strong> to repeat instructions and process data sequences.</p>
+
+                
+                <!-- Required only on API pages -->
+                <doc-toolbar-member-filter-no-results></doc-toolbar-member-filter-no-results>
+            </div>
+            <footer id="retype-content-footer" class="clear-both">
+            
+                <nav id="retype-nextprev" class="print:hidden flex mt-14">
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 h-full flex items-center break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-l-lg transition-colors duration-150 relative hover:z-5" href="../../python-course/03-operators-and-booleans/">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="mr-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19 11H7.41l5.29-5.29a.996.996 0 10-1.41-1.41l-7 7a1 1 0 000 1.42l7 7a1.024 1.024 0 001.42-.01.996.996 0 000-1.41L7.41 13H19c.55 0 1-.45 1-1s-.45-1-1-1z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                            <span>
+                                <span class="block text-xs font-normal text-base-text-muted">Previous</span>
+                                <span class="block mt-1">Chapter 03: Operators &amp; Booleans</span>
+                            </span>
+                        </a>
+                    </div>
+            
+                    <div class="w-1/2">
+                        <a class="px-5 py-4 -mx-px h-full flex items-center justify-end break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-r-lg transition-colors duration-150 relative hover:z-5" href="../../python-course/05-loops-and-iterations/">
+                            <span>
+                                <span class="block text-xs font-normal text-right text-base-text-muted">Next</span>
+                                <span class="block mt-1">Chapter 05: Loops &amp; Iterations</span>
+                            </span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="ml-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19.92 12.38a1 1 0 00-.22-1.09l-7-7a.996.996 0 10-1.41 1.41l5.3 5.3H5c-.55 0-1 .45-1 1s.45 1 1 1h11.59l-5.29 5.29a.996.996 0 000 1.41c.19.2.44.3.7.3s.51-.1.71-.29l7-7c.09-.09.16-.21.21-.33z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
+                        </a>
+                    </div>
+                </nav>
+            </footer>
+        </main>
+
+        <div id="retype-page-footer" class="print:border-none border-t border-base-border pt-6 mb-8">
+            <footer class="flex flex-wrap items-center justify-between print:justify-center">
+                <div id="retype-footer-links" class="print:hidden">
+                    <ul class="flex flex-wrap items-center text-sm">
+                    </ul>
+                </div>
+                <div id="retype-copyright" class="print:justify-center py-2 text-footer-text font-footer-link text-sm leading-relaxed"><p>© Copyright 2026 NBonline Studios. All rights reserved.</p></div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Rendered if sidebar right is enabled -->
+    <!-- Sidebar right skeleton-->
+    <div v-cloak class="fixed top-0 bottom-0 right-0 translate-x-full bg-sidebar-right-bg border-sidebar-right-border lg:sticky lg:border-l lg:shrink-0 lg:pt-6 lg:translate-x-0 sm:w-1/2 lg:w-64 lg:z-0 md:w-104 sidebar-right skeleton">
+        <div class="pl-5">
+            <div class="w-32 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-48 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+            <div class="w-40 h-3 mb-4 bg-skeleton-bg rounded-full loading"></div>
+        </div>
+    </div>
+
+    <!-- User should be able to hide sidebar right -->
+    <doc-sidebar-right v-cloak></doc-sidebar-right>
+</div>
+
+        </div>
+    </div>
+
+    <doc-search-mobile></doc-search-mobile>
+    <doc-back-to-top></doc-back-to-top>
+</div>
+
+
+    <div id="retype-overlay-target"></div>
+
+        <script data-cfasync="false">window.__DOCS__ = { "title": "Chapter 04: Conditionals & Branching", level: 2, icon: "file", hasPrism: true, hasInstagram: false, hasMermaid: false, hasMath: true, tocDepth: 23, "md": "/python-course/04-conditionals-and-branching.md" }</script>
+</body>
+</html>

@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 - Page Not Found | NBonline Docs</title>
+  <meta name="description" content="The documentation page you requested could not be found on NBonline - 100% Free Python & PyTorch IDE.">
+  <meta name="theme-color" content="#040911">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect width='64' height='64' rx='16' fill='%23040911'/%3E%3Cpath d='M16 46V18L30 46V18' stroke='%2300e676' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M33 18H42C46.2 18 49 20.8 49 24.5C49 28.2 46.2 31 42 31H33' stroke='%2300e5ff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M33 31H43.5C48 31 51 33.8 51 38.5C51 43.2 48 46 43.5 46H33' stroke='%2300e5ff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='48' cy='18' r='2' fill='%2300e676'/%3E%3C/svg%3E">
+  
+  <style>
+    /* Reset & Base */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-base: #040911;
+      --bg-surface: #0a1120;
+      --bg-surface-glass: rgba(10, 17, 32, 0.75);
+      --border-subtle: #172438;
+      --border-accent: rgba(0, 229, 255, 0.25);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-green: #00e676;
+      --accent-cyan: #00e5ff;
+      --accent-blue: #3b82f6;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    ::selection {
+      background: rgba(0, 229, 255, 0.3);
+      color: #ffffff;
+    }
+
+    /* Interactive Background Canvas */
+    #ambient-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.65;
+    }
+
+    /* Ambient Glow Overlay */
+    .glow-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: 
+        radial-gradient(circle at 50% 20%, rgba(0, 230, 118, 0.08) 0%, transparent 55%),
+        radial-gradient(circle at 80% 80%, rgba(0, 229, 255, 0.06) 0%, transparent 50%),
+        radial-gradient(circle at 20% 70%, rgba(59, 130, 246, 0.07) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Cyber Grid */
+    .cyber-grid {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 1;
+      mask-image: radial-gradient(circle at 50% 50%, black 40%, transparent 80%);
+      -webkit-mask-image: radial-gradient(circle at 50% 50%, black 40%, transparent 80%);
+    }
+
+    /* App Layout */
+    .site-wrapper {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Navigation Bar */
+    header {
+      height: 72px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(4, 9, 17, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center;
+      padding: 0 1.5rem;
+    }
+
+    .header-container {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand-link {
+      display: flex;
+      align-items: center;
+      gap: 0.875rem;
+      text-decoration: none;
+      color: var(--text-main);
+      transition: opacity 0.2s;
+    }
+
+    .brand-link:hover {
+      opacity: 0.9;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .brand-version {
+      font-size: 0.675rem;
+      font-weight: 600;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      background: rgba(0, 229, 255, 0.1);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .header-nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .header-nav a:hover {
+      color: var(--accent-cyan);
+    }
+
+    /* Main Content */
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 1.5rem;
+    }
+
+    .error-card {
+      max-width: 780px;
+      width: 100%;
+      background: var(--bg-surface-glass);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 2.5rem;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 
+        0 20px 40px -15px rgba(0, 0, 0, 0.7),
+        0 0 0 1px rgba(255, 255, 255, 0.03);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .error-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-green), var(--accent-cyan), var(--accent-blue), transparent);
+    }
+
+    /* Hero Section */
+    .hero-badge-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--accent-rose);
+      font-family: var(--font-mono);
+      font-weight: 600;
+      margin-bottom: 1rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .status-pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--accent-rose);
+      box-shadow: 0 0 12px var(--accent-rose);
+      animation: pulse-glow 2s infinite ease-in-out;
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .glitch-header {
+      font-size: clamp(3.5rem, 8vw, 6rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      background: linear-gradient(135deg, #ffffff 30%, var(--accent-cyan) 75%, var(--accent-green) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.75rem;
+      display: inline-block;
+      position: relative;
+    }
+
+    .error-subtitle {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 0.5rem;
+      letter-spacing: -0.01em;
+    }
+
+    .error-desc {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      line-height: 1.6;
+      margin-bottom: 2rem;
+      max-width: 580px;
+    }
+
+    .path-highlight {
+      font-family: var(--font-mono);
+      color: var(--accent-cyan);
+      background: rgba(0, 229, 255, 0.08);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      word-break: break-all;
+    }
+
+    /* Terminal Window Mockup */
+    .terminal-container {
+      background: #03070d;
+      border: 1px solid #131f31;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 2rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);
+    }
+
+    .terminal-header {
+      background: #08101c;
+      padding: 0.6rem 1rem;
+      border-bottom: 1px solid #131f31;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .terminal-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .terminal-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .dot-red { background: #ef4444; }
+    .dot-yellow { background: #f59e0b; }
+    .dot-green { background: #10b981; }
+
+    .terminal-title {
+      color: var(--text-dim);
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .terminal-body {
+      padding: 1.25rem 1rem;
+      color: #94a3b8;
+      line-height: 1.6;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .code-comment { color: #475569; }
+    .code-err { color: #f43f5e; font-weight: 600; }
+    .code-green { color: #00e676; }
+    .code-cyan { color: #00e5ff; }
+    .code-blue { color: #60a5fa; }
+    .code-yellow { color: #facc15; }
+
+    .terminal-prompt-line {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px dashed rgba(255, 255, 255, 0.08);
+    }
+
+    .prompt-cursor {
+      color: var(--accent-green);
+      font-weight: bold;
+    }
+
+    .terminal-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      flex: 1;
+      caret-color: var(--accent-cyan);
+    }
+
+    .terminal-input::placeholder {
+      color: #334155;
+    }
+
+    /* Action Buttons Required by User */
+    .button-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.625rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      cursor: pointer;
+      line-height: 1;
+      border: none;
+    }
+
+    /* Back to Docs Button */
+    .btn-docs {
+      background: linear-gradient(135deg, #00e676 0%, #00b0ff 100%);
+      color: #040911;
+      box-shadow: 0 4px 16px -2px rgba(0, 230, 118, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-docs:hover {
+      box-shadow: 0 6px 24px -2px rgba(0, 230, 118, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .btn-docs:active {
+      transform: translateY(0);
+    }
+
+    /* Back to Landing Button */
+    .btn-landing {
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-landing:hover {
+      background: rgba(30, 41, 59, 0.9);
+      border-color: rgba(0, 229, 255, 0.4);
+      color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 229, 255, 0.15);
+    }
+
+    .btn-landing:active {
+      transform: translateY(0);
+    }
+
+    /* Quick Shortcuts Grid */
+    .shortcuts-section {
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .shortcuts-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .shortcuts-list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1.25rem;
+      font-size: 0.85rem;
+    }
+
+    .shortcut-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+
+    .shortcut-link:hover {
+      color: var(--accent-cyan);
+    }
+
+    .kbd-chip {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      background: #111a2c;
+      border: 1px solid #1f2e46;
+      color: #94a3b8;
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 1.5rem;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      text-align: center;
+      background: rgba(4, 9, 17, 0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 1.5rem;
+    }
+
+    .footer-links a {
+      color: var(--text-dim);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover {
+      color: var(--accent-cyan);
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .error-card {
+        padding: 1.75rem 1.25rem;
+      }
+      .button-group {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .btn {
+        width: 100%;
+      }
+      .header-nav {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Physics & Starfield Background -->
+  <canvas id="ambient-canvas"></canvas>
+  <div class="cyber-grid"></div>
+  <div class="glow-overlay"></div>
+
+  <div class="site-wrapper">
+    <!-- Header with NBonline Branding -->
+    <header>
+      <div class="header-container">
+        <a href="/" class="brand-link" title="NBonline Home">
+          <!-- Inline NBonline SVG Logo with dedicated spacing -->
+          <svg width="34" height="34" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0;">
+            <rect width="64" height="64" rx="16" fill="#040911"/>
+            <rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="url(#nb-nav-glow)" stroke-opacity="0.5" stroke-width="1.5"/>
+            <defs>
+              <linearGradient id="nb-nav-glow" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#00e676"/>
+                <stop offset="50%" stop-color="#00e5ff"/>
+                <stop offset="100%" stop-color="#3b82f6"/>
+              </linearGradient>
+            </defs>
+            <path d="M16 46V18L30 46V18" stroke="#00e676" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M33 18H42C46.2 18 49 20.8 49 24.5C49 28.2 46.2 31 42 31H33" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M33 31H43.5C48 31 51 33.8 51 38.5C51 43.2 48 46 43.5 46H33" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="48" cy="18" r="2" fill="#00e676"/>
+          </svg>
+
+          <span class="brand-title">
+            <span>NBonline</span>
+            <span class="brand-version">Docs 5.1</span>
+          </span>
+        </a>
+
+        <nav class="header-nav">
+          <a href="/docs/">Documentation</a>
+          <a href="/docs/gettingstarted.html">Getting Started</a>
+          <a href="/docs/examples.html">Examples</a>
+          <a href="mailto:hello.nbonline@outlook.com">Support</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Section -->
+    <main>
+      <div class="error-card">
+        <!-- Diagnostic Status -->
+        <div class="hero-badge-wrap">
+          <span class="status-pulse-dot"></span>
+          <span>HTTP 404 &bull; DOC_PAGE_NOT_FOUND</span>
+        </div>
+
+        <!-- 404 Headline -->
+        <h1 class="glitch-header">404</h1>
+        <h2 class="error-subtitle">Documentation Page Not Found</h2>
+        <p class="error-desc">
+          The requested documentation path <span id="display-path" class="path-highlight">/docs/unknown</span> does not exist or has been restructured in the 5.1 release.
+        </p>
+
+        <!-- Interactive Terminal Mockup -->
+        <div class="terminal-container">
+          <div class="terminal-header">
+            <div class="terminal-dots">
+              <span class="terminal-dot dot-red"></span>
+              <span class="terminal-dot dot-yellow"></span>
+              <span class="terminal-dot dot-green"></span>
+            </div>
+            <span class="terminal-title">nbonline_kernel — Python 3.12 (WebAssembly)</span>
+            <span style="font-size: 0.7rem; color: #475569;">UTF-8</span>
+          </div>
+
+          <div class="terminal-body" id="terminal-output">
+            <p><span class="code-comment"># Traceback (most recent call last):</span></p>
+            <p><span class="code-comment"># &nbsp;File "&lt;doc_resolver&gt;", line 18, in find_article</span></p>
+            <p><span class="code-err">DocNotFoundError: 404</span>: <span id="terminal-path-display">No target match</span></p>
+            <p style="margin-top: 6px;"><span class="code-yellow">&gt;&gt;&gt;</span> <span class="code-cyan">import</span> nbonline_docs</p>
+            <p><span class="code-yellow">&gt;&gt;&gt;</span> nbonline_docs.suggest_alternative()</p>
+            <p><span class="code-green">&#x2714; 40+ Guides Available</span> &bull; <span class="code-blue">PyTorch 2.5.1 API Docs Ready</span></p>
+          </div>
+
+          <div class="terminal-prompt-line" style="padding: 0.6rem 1rem; background: #060d17;">
+            <span class="prompt-cursor">&gt;&gt;&gt;</span>
+            <input 
+              type="text" 
+              id="terminal-cli" 
+              class="terminal-input" 
+              placeholder='Type "docs", "landing", "matrix", or "help" and press Enter...' 
+              autocomplete="off" 
+              spellcheck="false"
+            />
+          </div>
+        </div>
+
+        <!-- Mandatory User Action Buttons -->
+        <div class="button-group">
+          <!-- Back to Docs Button -->
+          <a href="/docs/" class="btn btn-docs" id="btn-back-docs" title="Navigate to Documentation">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              <path d="M9 7h6"/>
+              <path d="M9 11h6"/>
+            </svg>
+            <span>Back to Docs</span>
+          </a>
+
+          <!-- Back to Landing Button -->
+          <a href="/" class="btn btn-landing" id="btn-back-landing" title="Navigate to Landing Page">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+              <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+            <span>Back to Landing</span>
+          </a>
+        </div>
+
+        <!-- Helpful Shortcuts & Knowledge Base Links -->
+        <div class="shortcuts-section">
+          <span class="shortcuts-title">Quick Jump &amp; Keyboard Shortcuts</span>
+          <div class="shortcuts-list">
+            <a href="/docs/" class="shortcut-link">
+              <span class="kbd-chip">D</span>
+              <span>Docs Hub</span>
+            </a>
+            <a href="/" class="shortcut-link">
+              <span class="kbd-chip">H</span>
+              <span>Landing Page</span>
+            </a>
+            <a href="/docs/gettingstarted.html" class="shortcut-link">
+              <span class="kbd-chip">G</span>
+              <span>Getting Started</span>
+            </a>
+            <a href="/docs/examples.html" class="shortcut-link">
+              <span class="kbd-chip">E</span>
+              <span>Examples &amp; Notebooks</span>
+            </a>
+            <a href="mailto:hello.nbonline@outlook.com" class="shortcut-link">
+              <span>Report Broken Link &rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+      <div style="display: flex; align-items: center; gap: 0.5rem; justify-content: center;">
+        <!-- Small Monogram -->
+        <svg width="16" height="16" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="64" height="64" rx="16" fill="#040911"/>
+          <path d="M16 46V18L30 46V18" stroke="#00e676" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M33 18H42C46.2 18 49 20.8 49 24.5C49 28.2 46.2 31 42 31H33" stroke="#00e5ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M33 31H43.5C48 31 51 33.8 51 38.5C51 43.2 48 46 43.5 46H33" stroke="#00e5ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="48" cy="18" r="3" fill="#00e676"/>
+        </svg>
+        <span>NBonline 5.1 &bull; 100% Free Python &amp; PyTorch Cloud IDE</span>
+      </div>
+      <div class="footer-links">
+        <a href="/docs/">Documentation</a>
+        <a href="/privacy-policy.html">Privacy</a>
+        <a href="/termsofservice.html">Terms</a>
+        <a href="mailto:hello.nbonline@outlook.com">Support</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Inline Script for Canvas Particles, Interactive Terminal, Keyboard Navigation -->
+  <script>
+    (function () {
+      // 1. Dynamic Path Resolution
+      var currentPath = window.location.pathname || '/';
+      var displayPathElem = document.getElementById('display-path');
+      var terminalPathElem = document.getElementById('terminal-path-display');
+      if (displayPathElem) displayPathElem.textContent = currentPath;
+      if (terminalPathElem) terminalPathElem.textContent = 'Path "' + currentPath + '" not registered in route table';
+
+      // 2. Interactive Ambient Canvas (Constellation / Network Particles)
+      var canvas = document.getElementById('ambient-canvas');
+      if (canvas) {
+        var ctx = canvas.getContext('2d');
+        var particles = [];
+        var numParticles = 45;
+        var width = (canvas.width = window.innerWidth);
+        var height = (canvas.height = window.innerHeight);
+        var mouse = { x: width / 2, y: height / 2, radius: 120 };
+
+        window.addEventListener('resize', function () {
+          width = canvas.width = window.innerWidth;
+          height = canvas.height = window.innerHeight;
+        });
+
+        window.addEventListener('mousemove', function (e) {
+          mouse.x = e.clientX;
+          mouse.y = e.clientY;
+        });
+
+        // Initialize particles
+        for (var i = 0; i < numParticles; i++) {
+          particles.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 0.7,
+            vy: (Math.random() - 0.5) * 0.7,
+            radius: Math.random() * 2 + 1,
+            color: Math.random() > 0.5 ? '#00e676' : '#00e5ff',
+          });
+        }
+
+        var isMatrixActive = false;
+
+        function animateCanvas() {
+          if (!isMatrixActive) {
+            ctx.clearRect(0, 0, width, height);
+
+            // Connect nearby particles
+            for (var i = 0; i < particles.length; i++) {
+              for (var j = i + 1; j < particles.length; j++) {
+                var dx = particles[i].x - particles[j].x;
+                var dy = particles[i].y - particles[j].y;
+                var dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist < 130) {
+                  ctx.beginPath();
+                  ctx.strokeStyle = 'rgba(0, 229, 255, ' + (0.15 * (1 - dist / 130)) + ')';
+                  ctx.lineWidth = 0.8;
+                  ctx.moveTo(particles[i].x, particles[i].y);
+                  ctx.lineTo(particles[j].x, particles[j].y);
+                  ctx.stroke();
+                }
+              }
+            }
+
+            // Draw and update particles
+            for (var i = 0; i < particles.length; i++) {
+              var p = particles[i];
+              p.x += p.vx;
+              p.y += p.vy;
+
+              if (p.x < 0 || p.x > width) p.vx *= -1;
+              if (p.y < 0 || p.y > height) p.vy *= -1;
+
+              // Mouse gentle repel
+              var mdx = p.x - mouse.x;
+              var mdy = p.y - mouse.y;
+              var mdist = Math.sqrt(mdx * mdx + mdy * mdy);
+              if (mdist < mouse.radius) {
+                var force = (mouse.radius - mdist) / mouse.radius;
+                p.x += (mdx / mdist) * force * 1.5;
+                p.y += (mdy / mdist) * force * 1.5;
+              }
+
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+              ctx.fillStyle = p.color;
+              ctx.shadowColor = p.color;
+              ctx.shadowBlur = 6;
+              ctx.fill();
+              ctx.shadowBlur = 0;
+            }
+          }
+          requestAnimationFrame(animateCanvas);
+        }
+        animateCanvas();
+      }
+
+      // 3. Matrix Rain Effect Toggle
+      var matrixInterval = null;
+      function toggleMatrix() {
+        if (!canvas) return;
+        isMatrixActive = !isMatrixActive;
+        if (isMatrixActive) {
+          var matrixCtx = canvas.getContext('2d');
+          var chars = '0123456789ABCDEF@#$%*&NBONLINE-PYTORCH';
+          chars = chars.split('');
+          var fontSize = 14;
+          var columns = Math.floor(width / fontSize);
+          var drops = [];
+          for (var x = 0; x < columns; x++) drops[x] = 1;
+
+          matrixInterval = setInterval(function () {
+            matrixCtx.fillStyle = 'rgba(4, 9, 17, 0.1)';
+            matrixCtx.fillRect(0, 0, width, height);
+            matrixCtx.fillStyle = '#00e676';
+            matrixCtx.font = fontSize + 'px monospace';
+
+            for (var i = 0; i < drops.length; i++) {
+              var text = chars[Math.floor(Math.random() * chars.length)];
+              matrixCtx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+              if (drops[i] * fontSize > height && Math.random() > 0.975) {
+                drops[i] = 0;
+              }
+              drops[i]++;
+            }
+          }, 35);
+        } else {
+          if (matrixInterval) clearInterval(matrixInterval);
+          ctx.clearRect(0, 0, width, height);
+        }
+      }
+
+      // 4. Interactive Terminal CLI
+      var terminalInput = document.getElementById('terminal-cli');
+      var terminalOutput = document.getElementById('terminal-output');
+
+      function printToTerminal(text, className) {
+        if (!terminalOutput) return;
+        var p = document.createElement('p');
+        p.innerHTML = text;
+        if (className) p.className = className;
+        terminalOutput.appendChild(p);
+        terminalOutput.scrollTop = terminalOutput.scrollHeight;
+      }
+
+      if (terminalInput) {
+        terminalInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            var raw = terminalInput.value.trim().toLowerCase();
+            terminalInput.value = '';
+            if (!raw) return;
+
+            printToTerminal('<span class="code-yellow">&gt;&gt;&gt;</span> ' + escapeHtml(raw));
+
+            switch (raw) {
+              case 'docs':
+              case 'doc':
+              case 'documentation':
+                printToTerminal('<span class="code-green">&#x27A4; Navigating to /docs/...</span>');
+                setTimeout(function () { window.location.href = '/docs/'; }, 450);
+                break;
+
+              case 'landing':
+              case 'home':
+              case 'main':
+                printToTerminal('<span class="code-cyan">&#x27A4; Navigating to Landing Page...</span>');
+                setTimeout(function () { window.location.href = '/'; }, 450);
+                break;
+
+              case 'help':
+                printToTerminal(
+                  '<span class="code-cyan">Available Commands:</span><br/>' +
+                  '&bull; <b>docs</b> &mdash; Navigate to Documentation<br/>' +
+                  '&bull; <b>landing</b> &mdash; Return to NBonline Landing IDE<br/>' +
+                  '&bull; <b>torch</b> &mdash; Print PyTorch WebAssembly runtime info<br/>' +
+                  '&bull; <b>matrix</b> &mdash; Toggle cyberpunk Matrix background<br/>' +
+                  '&bull; <b>clear</b> &mdash; Clear terminal buffer'
+                );
+                break;
+
+              case 'torch':
+              case 'pytorch':
+                printToTerminal(
+                  '<span class="code-green">&#x2714; PyTorch 2.5.1</span> (WebGPU & WebAssembly backend enabled)<br/>' +
+                  'Tensor devices: [cpu, webgpu:0]<br/>' +
+                  'Groq AI Copilot: LLaMA 3.3 70B & DeepSeek R1 connected.'
+                );
+                break;
+
+              case 'matrix':
+                toggleMatrix();
+                printToTerminal('<span class="code-green">&#x2714; Matrix rain mode ' + (isMatrixActive ? 'ACTIVATED' : 'DEACTIVATED') + '</span>');
+                break;
+
+              case 'clear':
+              case 'cls':
+                terminalOutput.innerHTML = '';
+                printToTerminal('<span class="code-comment"># Buffer cleared. Ready.</span>');
+                break;
+
+              default:
+                printToTerminal('<span class="code-err">Command not recognized:</span> "' + escapeHtml(raw) + '". Type <b class="code-cyan">help</b>, <b class="code-green">docs</b>, or <b class="code-blue">landing</b>.');
+                break;
+            }
+          }
+        });
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, function (m) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+        });
+      }
+
+      // 5. Global Keyboard Shortcuts (Docs: 'D', Landing: 'H' / 'L', Focus Terminal: 'T' or '/')
+      document.addEventListener('keydown', function (e) {
+        // Do not trigger when user is typing inside an input
+        if (['INPUT', 'TEXTAREA'].indexOf(document.activeElement.tagName) !== -1) {
+          if (e.key === 'Escape') {
+            document.activeElement.blur();
+          }
+          return;
+        }
+
+        var key = e.key.toLowerCase();
+        if (key === 'd') {
+          window.location.href = '/docs/';
+        } else if (key === 'h' || key === 'l') {
+          window.location.href = '/';
+        } else if (key === 'g') {
+          window.location.href = '/docs/gettingstarted.html';
+        } else if (key === 'e') {
+          window.location.href = '/docs/examples.html';
+        } else if (key === 't' || key === '/') {
+          if (terminalInput) {
+            e.preventDefault();
+            terminalInput.focus();
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

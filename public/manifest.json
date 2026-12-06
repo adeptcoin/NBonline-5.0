@@ -1,6 +1,6 @@
 {
-  "name": "NBonline - Python Notebooks in Browser",
-  "short_name": "NBonline",
+  "name": "NBonline 5.1 - Python Notebooks in Browser",
+  "short_name": "NBonline 5.1",
   "description": "Run Python notebooks in your browser with Pyodide",
   "start_url": "/notebook",
   "display": "standalone",

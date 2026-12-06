@@ -19,14 +19,15 @@ import { NavigationProps, NotebookCell } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { dbGetAllNotebooks, dbGetLastOpenedFile } from '../lib/db';
 import { runPythonCode } from '../lib/pyodideRunner';
+import { AnsiRenderer } from '../lib/ansiParser';
 
 export const PresentationScreen: React.FC<NavigationProps> = ({ onNavigate, initialParams }) => {
-  const [notebookTitle, setNotebookTitle] = useState('Presentation Deck 5.0');
+  const [notebookTitle, setNotebookTitle] = useState('Presentation Deck 5.1');
   const [slides, setSlides] = useState<NotebookCell[]>([
     {
       id: 'slide_1',
       type: 'markdown',
-      content: `# 🚀 NBonline Notebook 5.0 Slide Deck\n\n### Interactive Python & WebAssembly Runtime\n- Native in-browser execution with **Pyodide WASM**\n- No server configuration or cloud GPU latency required\n- Real-time plotting with **Matplotlib** and high-speed data science`,
+      content: `# 🚀 NBonline Notebook 5.1 Slide Deck\n\n### Interactive Python & WebAssembly Runtime\n- Native in-browser execution with **Pyodide WASM**\n- No server configuration or cloud GPU latency required\n- Real-time plotting with **Matplotlib** and high-speed data science`,
     },
     {
       id: 'slide_2',
@@ -38,7 +39,7 @@ export const PresentationScreen: React.FC<NavigationProps> = ({ onNavigate, init
     {
       id: 'slide_3',
       type: 'markdown',
-      content: `## ⚡ Core Features of Notebook 5.0\n\n1. **Zero Setup**: Instant browser sandbox backed by IndexedDB.\n2. **Rich Typography**: High-contrast markdown with blue \`#\` headings.\n3. **Dedicated Pages**: Full web routes for settings, templates, profiler, and presentation.\n4. **Universal Export**: One-click download as \`.ipynb\`, \`.py\`, or zipped workspace.`,
+      content: `## ⚡ Core Features of Notebook 5.1\n\n1. **Zero Setup**: Instant browser sandbox backed by IndexedDB.\n2. **Rich Typography**: High-contrast markdown with blue \`#\` headings.\n3. **Dedicated Pages**: Full web routes for settings, templates, profiler, and presentation.\n4. **Universal Export**: One-click download as \`.ipynb\`, \`.py\`, or zipped workspace.`,
     },
   ]);
 
@@ -184,7 +185,7 @@ export const PresentationScreen: React.FC<NavigationProps> = ({ onNavigate, init
             className="px-3 py-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-blue-300 hover:text-white transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer shadow-[0_0_10px_rgba(59,130,246,0.15)]"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Notebook 5.0</span>
+            <span>Back to Notebook 5.1</span>
           </button>
 
           <div className="h-4 w-px bg-slate-800 hidden sm:block" />
@@ -273,7 +274,7 @@ export const PresentationScreen: React.FC<NavigationProps> = ({ onNavigate, init
 
                   {currentCell.output && !currentCell.plotUrl && (
                     <div className="p-3 rounded-xl bg-black/60 border border-slate-800 font-mono text-xs text-blue-300 whitespace-pre-wrap">
-                      {currentCell.output}
+                      <AnsiRenderer text={currentCell.output} defaultColor="#93c5fd" />
                     </div>
                   )}
                 </div>

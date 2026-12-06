@@ -103,7 +103,7 @@ export const NBLogo: React.FC<NBLogoProps> = ({
             NB<span className="text-[#00e676]">online</span>
           </span>
           <span className="text-[10px] font-semibold text-emerald-400/90 bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-500/30 font-sans ml-0.5">
-            5.0
+            5.1
           </span>
         </div>
       )}
